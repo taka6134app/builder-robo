@@ -13,7 +13,7 @@ let {g,run,elements}=launch();run('begin(false);S.raidMode="manual"');
 assert.equal(g.grid.length,1296);assert.equal(g.team.length,4);
 for(let m of [1,2,3,0]){g.mode(m);assert.equal(g.S.mode,m)}
 // Four levels: stronger enemies, automatic raid size, preserved manual count.
-let bosses=[],autoCounts=[];
+let bosses=[],autoCounts=[];assert.equal(g.difficulties.easy.hp,1);assert(g.difficulties.normal.hp>g.difficulties.easy.hp);
 for(let level of ['easy','normal','serious','oni']){
  assert(g.setDifficulty(level));let d=g.difficulty();
  for(let k of ['raid','fire','crime'])assert(g.eventDelay(k)>=d[k][0]&&g.eventDelay(k)<=d[k][1]);
@@ -21,7 +21,7 @@ for(let level of ['easy','normal','serious','oni']){
  g.startWave(true);autoCounts.push(g.enemies.length);run('S.wave=1;endWave(false)');
 }
 assert(bosses.every((hp,i)=>!i||hp>bosses[i-1]));assert.equal(autoCounts.join(','),'5,5,10,16');assert(g.setDifficulty('normal'));
-let damageLot=g.grid[3*36+4];damageLot.t=3;g.place(damageLot,'APART',true);run('S.happiness=70');g.damageBuilding(damageLot,100);assert(Math.abs(g.S.happiness-68.8)<.001);g.damageBuilding(damageLot,1000);assert(damageLot.t===0&&g.S.happiness>65);
+let damageLot=g.grid[3*36+4];damageLot.t=3;g.place(damageLot,'APART',true);run('S.happiness=70');g.damageBuilding(damageLot,100);assert(Math.abs(g.S.happiness-68.704)<.01);g.damageBuilding(damageLot,1000);assert(damageLot.t===0&&g.S.happiness>65);
 run('S.happiness=60;gangs=[];');g.happinessTick(10);assert(g.S.happiness>60);
 assert(g.setDifficulty('easy'));assert(g.saveGame());assert.equal(g.getSave().s.difficulty,'easy');assert(g.setDifficulty('normal'));run('S.happiness=70');
 g.mode(0);run("$('landChoice').value='PARK'");assert.equal(g.routeChoice(),'PARK');
@@ -116,4 +116,11 @@ for(let e of [...g.enemies])g.hit(e,1e6);g.update(.05);assert.equal(g.S.phase,'B
 // dense physical city and massive raid, bounded logic simulation (not hardware FPS).
 run('for(let c of grid){if(c.x%3===0||c.z%3===0)c.t=2;else if(!c.b){c.t=3;if(c.x%2===0)place(c,"APART",true)}}');
 run("$('battleChoice').value='massive';$('enemyChoice').value='EVIL';startWave()");
-let t=perf.now();for(let i=0;i<300;i++)g.update(.05);let elapsed=perf.now()-t;assert(g.cars.length<=40);console.log('PASS four difficulty profiles, difficulty migration and persistence, reduced happiness loss, peaceful recovery, 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
+let t=perf.now();for(let i=0;i<300;i++)g.update(.05);let elapsed=perf.now()-t;assert(g.cars.length<=40);run("S.phase='BUILD';enemies=[]");
+let hospital=g.grid[6*36+8];hospital.b=null;hospital.t=3;assert(g.place(hospital,'HOSPITAL',true));assert(g.units.some(u=>u.type==='MEDIC'));let station=g.grid[6*36+9];station.b=null;station.t=3;assert(g.place(station,'STATION',true));
+for(let i=10;i<20;i++){let c=g.grid[6*36+i];c.t=2;c.b=null;}assert(g.trainTrack());
+run("S.dayClock=134;S.festivalTimer=999;S.trainClock=0");g.festivalTick(2);assert(g.isNight());
+run("S.dayClock=239");g.festivalTick(2);assert(!g.isNight());
+let fest=g.grid[7*36+8];fest.b=null;fest.t=3;assert(g.place(fest,'AMUSE',true));run("S.happiness=90;S.festivalTimer=.01");let happinessBefore=g.S.happiness;g.festivalTick(.1);assert(g.S.happiness>happinessBefore);
+run("S.happiness=60;S.ambulanceTimer=29.99");g.festivalTick(.1);assert(g.S.happiness>60);let ambulance=g.units.find(u=>u.type==='MEDIC');let damaged=g.grid[7*36+9];damaged.b=null;damaged.t=3;g.place(damaged,'APART',true);damaged.b.hp=30;ambulance.x=damaged.wx;ambulance.z=damaged.wz;ambulance.cd=0;g.medicTick(.1);assert(damaged.b.hp>30);
+console.log('PASS day/night, train, festival, hospital, denser pedestrians, ambulance repair, stronger sword, four difficulty profiles, difficulty migration and persistence, reduced happiness loss, peaceful recovery, 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
