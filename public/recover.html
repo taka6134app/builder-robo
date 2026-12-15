@@ -1,0 +1,13 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ビルダーロボ 復旧</title><style>body{margin:24px;background:#10243b;color:white;font:16px system-ui;line-height:1.6}main{max-width:530px;margin:auto}button,a{font:inherit}button{padding:12px;margin:8px 0;background:#ffe175;color:#10243b;border:0;border-radius:8px;font-weight:bold}a{color:#b5e9ff}</style></head><body><main><h1>ビルダーロボ 復旧</h1><p>起動用のキャッシュを修復します。ゲームのセーブデータには触れません。インターネットに接続して実行してください。</p><button id="repair">起動を修復する</button><p id="status" role="status"></p><p><a href="/">ゲームへ戻る</a></p></main><script>
+document.getElementById('repair').onclick=async()=>{
+ const status=document.getElementById('status'),button=document.getElementById('repair');button.disabled=true;
+ try{
+  status.textContent='通信を確認しています…';
+  const r=await fetch('/',{cache:'no-store'});if(!r.ok||!r.headers.get('content-type')?.includes('text/html'))throw Error('ゲームのページを取得できません');
+  if('serviceWorker' in navigator){const regs=await navigator.serviceWorker.getRegistrations();for(const reg of regs)if(reg.scope===new URL('/',location.href).href)await reg.unregister();}
+  if('caches' in window)for(const key of await caches.keys())if(key.startsWith('builder-robo-'))await caches.delete(key);
+  status.textContent='修復しました。ゲームを開き直します。';
+  location.replace('/');
+ }catch(e){status.textContent='修復できませんでした。通信を確認して再試行してください。 '+e.message;button.disabled=false;}
+};
+</script></body></html>
