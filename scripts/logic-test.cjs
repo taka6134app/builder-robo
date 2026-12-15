@@ -79,7 +79,7 @@ run('S.happiness=70;citizens=[{x:'+landmark.wx+',z:'+landmark.wz+'}]');g.happine
 let rubble=g.grid[11*36+12];rubble.t=3;g.place(rubble,'SHOP',true);g.damageBuilding(rubble,1e6);assert(rubble.b===null&&rubble.t===0);
 rubble.t=3;g.place(rubble,'SHOP',true);rubble.b.hp=.01;g.ignite(rubble);g.fireTick(.05);assert(rubble.b===null&&rubble.t===0);
 run("S.crimeTimer=0");g.crimeTick(.05);assert(g.gangs.length===1&&g.S.phase==='BUILD'&&g.enemies.length===0);
-let gangster=g.gangs[0];let cop=g.units.find(u=>u.type==='POLICE');assert(cop);gangster.x=cop.x;gangster.z=cop.z;cop.cd=0;g.crimeTick(.05);assert(g.gangs.length===0);
+let gangster=g.gangs[0];gangster.type='GANG';gangster.hp=25;let cop=g.units.find(u=>u.type==='POLICE');assert(cop);gangster.x=cop.x;gangster.z=cop.z;cop.cd=0;g.crimeTick(.05);assert(g.gangs.length===0);
 // Every structure is drawable, including connected water and all four defence designs.
 run("let kinds=Object.keys(defs);for(let i=0;i<kinds.length;i++){let c=grid[(20+Math.floor(i/6))*N+15+i%6];if(c.b)remove(c);c.t=3;place(c,kinds[i],true)}");
 g.render(.016);
@@ -123,4 +123,15 @@ run("S.dayClock=134;S.festivalTimer=999;S.trainClock=0");g.festivalTick(2);asser
 run("S.dayClock=239");g.festivalTick(2);assert(!g.isNight());
 let fest=g.grid[7*36+8];fest.b=null;fest.t=3;assert(g.place(fest,'AMUSE',true));run("S.happiness=90;S.festivalTimer=.01");let happinessBefore=g.S.happiness;g.festivalTick(.1);assert(g.S.happiness>happinessBefore);
 run("S.happiness=60;S.ambulanceTimer=29.99");g.festivalTick(.1);assert(g.S.happiness>60);let ambulance=g.units.find(u=>u.type==='MEDIC');let damaged=g.grid[7*36+9];damaged.b=null;damaged.t=3;g.place(damaged,'APART',true);damaged.b.hp=30;ambulance.x=damaged.wx;ambulance.z=damaged.wz;ambulance.cd=0;g.medicTick(.1);assert(damaged.b.hp>30);
-console.log('PASS day/night, train, festival, hospital, denser pedestrians, ambulance repair, stronger sword, four difficulty profiles, difficulty migration and persistence, reduced happiness loss, peaceful recovery, 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
+
+// Manual fireworks launch immediately, draw the burst, and do not award money or happiness.
+run("festivalLeft=0;fireworks.length=0;S.phase='BUILD';S.special=null;S.dayClock=40;S.happiness=70");
+assert(g.launchFestival(true));assert(g.isNight());g.fireworksTick(.05);assert(g.fireworks.length>0);
+g.fireworksTick(1);assert(g.fireworks.some(f=>f.age>.8));g.render(.016);assert.equal(g.S.happiness,70);
+for(let i=0;i<440;i++)g.fireworksTick(.05);assert.equal(g.fireworks.length,0);
+// Helicopter is independent of all four construction machines; street hero can engage a villain.
+run("gangs=[];S.phase='BUILD';S.special=null;S.combined=false;festivalLeft=0;let cc=grid[18*N+18];cc.b=null;cc.t=2;let cc2=grid[18*N+19];cc2.b=null;cc2.t=2;heli.x=cc.wx;heli.z=cc.wz;gangs.push({type:'VILLAIN',variant:1,scale:.66,x:cc2.wx,z:cc2.wz,y:0,hp:210,max:210,sp:1.65,rot:0,cd:0,freeze:0,stolen:0,flee:false})");
+let teamBefore=JSON.stringify(g.team.map(u=>[u.x,u.z]));assert(g.selectHeli());assert.equal(g.S.special,'heli');g.render(.016);assert(g.toggleHero());assert.equal(g.S.special,'hero');g.render(.016);
+for(let j=0;j<3&&g.gangs.length;j++){run('S.fire=0;S.subCd=0');assert(g.heroAttack(true));for(let i=0;i<40;i++)g.heroTick(.05,0,0);}
+assert.equal(g.gangs.length,0);assert.equal(JSON.stringify(g.team.map(u=>[u.x,u.z])),teamBefore);assert(g.toggleHero());assert.equal(g.S.special,'heli');assert(g.selectHeli());assert.equal(g.S.special,null);
+console.log('PASS fireworks, street hero, day/night, train, festival, hospital, denser pedestrians, ambulance repair, stronger sword, four difficulty profiles, difficulty migration and persistence, reduced happiness loss, peaceful recovery, 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
