@@ -1,4 +1,4 @@
-const CACHE='builder-robo-touch-build-20261215-r1';
+const CACHE='builder-robo-tablet-startup-20261215-r2';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
@@ -14,7 +14,7 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET'||new URL(req.url).origin!==self.location.origin)return;
  if(req.mode==='navigate'){
   event.respondWith((async()=>{
-   try{const response=await fetch(req);if(response.ok)return response;}catch{}
+   try{const response=await fetch(req,{cache:'no-store'});if(response.ok)return response;}catch{}
    return (await caches.open(CACHE)).match('./index.html');
   })());return;
  }
