@@ -1,4 +1,4 @@
-const CACHE='builder-robo-final-a587c53c369aae46';
+const CACHE='builder-robo-touch-build-20261215-r1';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);

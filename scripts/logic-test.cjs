@@ -16,7 +16,24 @@ g.mode(1);let c=g.cell(g.S.x,g.S.z);c.b=null;c.t=0;g.terrainWork();assert([2,3].
 g.mode(3);g.sample();assert(g.S.pop>200);assert(g.units.length>=2);
 run("$('joy').onpointerdown({pointerId:11,clientX:89,clientY:50});$('main').onpointerdown({pointerId:12})");assert(run('joyId===11&&mainId===12&&S.holding'));run("$('joy').onpointercancel({pointerId:11});$('main').onpointercancel({pointerId:12})");assert(!g.S.holding);
 for(const [w,h] of [[768,1024],[1024,768]]){let canvas=elements.get('game');canvas.clientWidth=w;canvas.clientHeight=h;g.render(.016);assert(Math.abs(canvas.width/canvas.height-w/h)<.001);}
-for(const type of ['KAIJU','EVIL','UFO','GANG']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert.equal(g.enemies.filter(e=>e.boss).length,1);run('endWave(true)')}
+// Draw roads and facilities without changing the selected machine.
+run('endPaint()');let from=g.grid[2*36+2],to=g.grid[7*36+7];
+assert.equal(g.paintSegment(from,to,'ROAD'),11);
+for(let k=2;k<7;k++){assert.equal(g.grid[k*36+k].t,2);assert.equal(g.grid[k*36+k+1].t,2);}
+assert.equal(to.t,2);
+let lot=g.grid[2*36+15];g.S.money=1000;
+assert(g.paintCell(lot,'APART'));assert.equal(lot.b.type,'APART');assert.equal(g.S.money,920);
+assert.equal(g.paintCell(lot,'ROAD'),false);assert.equal(lot.b.type,'APART');
+assert(g.paintCell(lot,'DEL'));assert.equal(lot.b,null);
+run("endPaint();$('paintToggle').onclick()");assert(run('paintMode'));
+let cv=elements.get('game');
+for(const [w,h] of [[768,1024],[1024,768]]){cv.clientWidth=w;cv.clientHeight=h;g.render(.016);
+ assert(run("(()=>{let c=cell(S.x,S.z),p=transformPt(vp,[c.wx,0,c.wz]);return screenCell((p[0]/p[3]*.5+.5)*canvas.clientWidth,(.5-p[1]/p[3]*.5)*canvas.clientHeight)===c})()"));
+}
+run("endPaint();$('paintToggle').onclick();resetCamera()");g.render(.016);
+let dist=run('Math.hypot(...sub(eye,look))');g.mode(2);g.render(.016);
+assert(Math.abs(run('Math.hypot(...sub(eye,look))')-dist)<.001);
+for(const type of ['KAIJU','EVIL','UFO','GANG']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert(g.enemies.every(e=>Math.max(Math.abs(e.x),Math.abs(e.z))>=35.29));assert.equal(new Set(g.enemies.map(e=>e.variant)).size,3);assert.equal(g.enemies.filter(e=>e.boss).length,1);run('endWave(true)')}
 run("$('enemyChoice').value='KAIJU';$('battleChoice').value='massive'");g.startWave();g.combine();assert(g.S.cut>0);for(let i=0;i<110;i++)g.update(.05);assert(g.S.combined);
 let e=g.enemies[0];e.x=g.S.x+4;e.z=g.S.z;let hp=e.hp;g.subAction();assert(e.hp<hp);assert(g.saveGame());let saved=g.getSave();assert.equal(saved.grid.length,1296);
 ({g,run,elements}=launch());run('begin(true)');assert(g.S.combined&&g.S.phase==='BATTLE');assert.equal(g.enemies.length,saved.enemies.length);
