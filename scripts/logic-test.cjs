@@ -16,15 +16,29 @@ g.mode(1);let c=g.cell(g.S.x,g.S.z);c.b=null;c.t=0;g.terrainWork();assert([2,3].
 g.mode(3);g.sample();assert(g.S.pop>200);assert(g.units.length>=2);
 run("$('joy').onpointerdown({pointerId:11,clientX:89,clientY:50});$('main').onpointerdown({pointerId:12})");assert(run('joyId===11&&mainId===12&&S.holding'));run("$('joy').onpointercancel({pointerId:11});$('main').onpointercancel({pointerId:12})");assert(!g.S.holding);
 for(const [w,h] of [[768,1024],[1024,768]]){let canvas=elements.get('game');canvas.clientWidth=w;canvas.clientHeight=h;g.render(.016);assert(Math.abs(canvas.width/canvas.height-w/h)<.001);}
-// Draw roads and facilities without changing the selected machine.
+// Drawing is a draft, and physical travel is required before each task.
+assert.equal(g.grid.filter(c=>c.b?.type==='FIRE').length>=1,true);
+assert.equal(g.grid.filter(c=>c.b?.type==='POLICE').length>=1,true);
 run('endPaint()');let from=g.grid[2*36+2],to=g.grid[7*36+7];
 assert.equal(g.paintSegment(from,to,'ROAD'),11);
-for(let k=2;k<7;k++){assert.equal(g.grid[k*36+k].t,2);assert.equal(g.grid[k*36+k+1].t,2);}
-assert.equal(to.t,2);
+assert.equal(from.t,0);assert.equal(to.t,0);
+g.mode(1);run('endPaint()');
+let target=g.grid[4*36+4],second=g.grid[4*36+5];
+run('team[1].x=-1;team[1].z=-1;loadPlayer()');
+assert.equal(g.assignRoute(1,[{idx:g.grid.indexOf(target),kind:'ROAD'},{idx:g.grid.indexOf(second),kind:'ROAD'}]),2);
+assert.equal(target.t,0);let roller=g.team[1],x0=roller.x,z0=roller.z;
+g.routeTick(roller,.05);assert(Math.hypot(roller.x-x0,roller.z-z0)<=.375001);assert.equal(target.t,0);
+for(let i=0;i<1000&&roller.orders.length;i++)g.routeTick(roller,.05);
+assert.equal(target.t,2);assert.equal(second.t,2);assert.equal(roller.orders.length,0);
+run('loadPlayer()');g.mode(3);
 let lot=g.grid[2*36+15];g.S.money=1000;
 assert(g.paintCell(lot,'APART'));assert.equal(lot.b.type,'APART');assert.equal(g.S.money,920);
 assert.equal(g.paintCell(lot,'ROAD'),false);assert.equal(lot.b.type,'APART');
 assert(g.paintCell(lot,'DEL'));assert.equal(lot.b,null);
+let fireLot=g.grid[16*36+14];if(!fireLot.b){fireLot.t=3;g.place(fireLot,'APART',true);}
+fireLot.b.burn=true;g.S.fireTimer=10000;
+for(let i=0;i<1200&&fireLot.b?.burn;i++)g.fireTick(.05);
+assert(fireLot.b&&!fireLot.b.burn);
 run("endPaint();$('paintToggle').onclick()");assert(run('paintMode'));
 let cv=elements.get('game');
 for(const [w,h] of [[768,1024],[1024,768]]){cv.clientWidth=w;cv.clientHeight=h;g.render(.016);
@@ -33,7 +47,7 @@ for(const [w,h] of [[768,1024],[1024,768]]){cv.clientWidth=w;cv.clientHeight=h;g
 run("endPaint();$('paintToggle').onclick();resetCamera()");g.render(.016);
 let dist=run('Math.hypot(...sub(eye,look))');g.mode(2);g.render(.016);
 assert(Math.abs(run('Math.hypot(...sub(eye,look))')-dist)<.001);
-for(const type of ['KAIJU','EVIL','UFO','GANG']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert(g.enemies.every(e=>Math.max(Math.abs(e.x),Math.abs(e.z))>=35.29));assert.equal(new Set(g.enemies.map(e=>e.variant)).size,3);assert.equal(g.enemies.filter(e=>e.boss).length,1);run('endWave(true)')}
+for(const type of ['KAIJU','EVIL','UFO','GANG','BEETLE','SCORPION','DRAGON','TANK','WALKER']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert(g.enemies.every(e=>Math.max(Math.abs(e.x),Math.abs(e.z))>=35.29));assert.equal(new Set(g.enemies.map(e=>e.variant)).size,3);assert.equal(g.enemies.filter(e=>e.boss).length,1);assert(g.enemies.every(e=>Number.isFinite(e.hp)&&Number.isFinite(e.scale)));g.render(.016);run('endWave(true)')}
 run("$('enemyChoice').value='KAIJU';$('battleChoice').value='massive'");g.startWave();g.combine();assert(g.S.cut>0);for(let i=0;i<110;i++)g.update(.05);assert(g.S.combined);
 let e=g.enemies[0];e.x=g.S.x+4;e.z=g.S.z;let hp=e.hp;g.subAction();assert(e.hp<hp);assert(g.saveGame());let saved=g.getSave();assert.equal(saved.grid.length,1296);
 ({g,run,elements}=launch());run('begin(true)');assert(g.S.combined&&g.S.phase==='BATTLE');assert.equal(g.enemies.length,saved.enemies.length);
@@ -41,4 +55,4 @@ for(let e of [...g.enemies])g.hit(e,1e6);g.update(.05);assert.equal(g.S.phase,'B
 // dense physical city and massive raid, bounded logic simulation (not hardware FPS).
 run('for(let c of grid){if(c.x%3===0||c.z%3===0)c.t=2;else if(!c.b){c.t=3;if(c.x%2===0)place(c,"APART",true)}}');
 run("$('battleChoice').value='massive';$('enemyChoice').value='EVIL';startWave()");
-let t=perf.now();for(let i=0;i<300;i++)g.update(.05);let elapsed=perf.now()-t;assert(g.cars.length<=40);console.log('PASS 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 4 types x16, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
+let t=perf.now();for(let i=0;i<300;i++)g.update(.05);let elapsed=perf.now()-t;assert(g.cars.length<=40);console.log('PASS 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 9 types x16, physical work routes, fire dispatch, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
