@@ -78,8 +78,8 @@ html,body{position:fixed;inset:0;touch-action:manipulation;-webkit-text-size-adj
 #heroBtn:not([hidden]){background:#e5ba43;color:#17243a;box-shadow:0 0 10px #ffdc80}#fireworksBtn{color:#ffda8c}
 </style><meta name="theme-color" content="#10243b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ビルダーロボ"><meta name="theme-color" content="#10243b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ビルダーロボ"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"></head><body>
 <canvas id="game"></canvas><div class="hud" id="hud" hidden><div class="alertMarker" id="enemyAlert" hidden><span class="alertArrow" id="enemyArrow">↑</span><span class="alertLabel" id="enemyAlertLabel">⚠️ てき</span></div><div class="alertMarker fire" id="fireAlert" hidden><span class="alertArrow" id="fireArrow">↑</span><span class="alertLabel" id="fireAlertLabel">🔥 かじ</span></div><div class="top"><div class="status panel"><div id="modeName" class="modeName">🚜 ドーザー</div><div class="hp"><i id="hp"></i></div><div class="stats"><span>💰<span id="money">650</span> <small id="income">+15</small></span><span>👥<span id="pop">200</span></span><span>🤖<span id="allies">0</span></span></div><div class="cityScore"><span>😊 しあわせ <b id="happiness">70</b>%</span><span>🏆 スコア <b id="cityScore">965</b></span><span id="dayStatus">☀️ ひる</span></div></div><div class="wave panel" id="wave" hidden></div><div class="topButtons"><button class="small" id="save">💾 セーブ</button><select id="raidMode" class="teamSelect" aria-label="てきの しゅつげん"><option value="auto">🚨 パトロール</option><option value="manual">🛠️ じゆう</option></select><select id="difficulty" class="teamSelect" aria-label="ゲームの むずかしさ"><option value="easy">🌱 簡単</option><option value="normal" selected>🙂 普通</option><option value="serious">⚔️ 真剣</option><option value="oni">👹 鬼</option></select><select id="battleChoice" class="battleChoice" aria-label="てきの かず"><option value="normal">5たい</option><option value="hard">10たい</option><option value="massive">16たい</option></select><select id="enemyChoice" class="teamSelect" aria-label="てきの しゅるい"><option value="random">🎲 おまかせ</option><option value="KAIJU">🦖 かいじゅう</option><option value="EVIL">🤖 てきロボ</option><option value="UFO">🛸 うちゅうせん</option><option value="BEETLE">🪲 かぶと怪獣</option><option value="SCORPION">🦂 さそり怪獣</option><option value="DRAGON">🐉 ひりゅう</option><option value="TANK">⚙️ てきせんしゃ</option><option value="WALKER">🦾 たきゃくメカ</option></select><button class="small red" id="attack">🦖 しゅうらい！</button><button class="small" id="full" hidden title="全画面切替" aria-label="全画面切替">⛶</button><button class="small" id="viewReset" title="カメラを元に戻す">🎯 してん</button><div class="paintTools" id="paintTools"><button class="small" id="paintToggle" aria-pressed="false">✏️ ルートしじ</button></div><button class="small" id="fireworksBtn">🎆 はなび</button><button class="small" id="heliBtn">🚁 ヘリ</button><button class="small" id="heroBtn" hidden>🦸 へんしん！</button><button class="small" id="music" aria-label="BGMの切替">🎵</button><button class="small" id="sound" aria-label="音の切替">🔊</button></div></div><div class="mid"><canvas id="mini" class="mini" width="96" height="96"></canvas><div class="zoneMenu panel" id="zoneMenu" hidden><label for="landChoice">🌱 つくる ばしょ</label><select id="landChoice"><option value="CLEAR">🌱 せいち・じゅうたく</option><option value="HOME">🏠 いえ</option><option value="PARK">🌳 こうえん</option><option value="TREE">🌲 もり</option><option value="WATER">💧 みずべ</option></select><select id="rollerChoice" hidden aria-label="ほそうの しゅるい"><option value="GRID">🛣️ 4マス くかく</option><option value="ROAD">🛣️ どうろ</option><option value="PAVED">⬜ ビルようち</option></select><small>えらんだものを つくる・ルートしじ</small></div><div class="palette panel" id="palette" hidden><div class="tabs"><button id="defTab" class="on">🛡️ ぼうえい</button><button id="cityTab">🏙️ まち</button></div><div class="buildList" id="buildList"></div></div></div><div id="hint" class="hint" hidden></div><div class="bottom"><div class="joy" id="joy" title="移動：WASD または 矢印キー"><div class="knob" id="knob"></div></div><div class="dock panel" id="dock"><button data-mode="0" class="on"><b>🚜</b>ドーザー<span class="keyLabel">1</span></button><button data-mode="1"><b>🛞</b>ローラー<span class="keyLabel">2</span></button><button data-mode="2"><b>✈️</b>ひこうき<span class="keyLabel">3</span></button><button data-mode="3"><b>🤖</b>ロボット<span class="keyLabel">4</span></button></div><div class="actions"><button id="sub"><b>💨</b>ダッシュ</button><button id="main"><b>🚜</b>せいち</button></div></div></div><button id="combine" class="combineBtn" hidden>⚡ 4き がったい！ [G]</button><div id="cutin" class="combineBox" hidden><div class="combineInner"><div class="combineTitle" id="cutTitle">全機合体！</div><div class="combineCards"><div><b>🚜</b>ドーザー</div><div><b>🛞</b>ローラー</div><div><b>✈️</b>ひこうき</div><div><b>🤖</b>ロボット</div></div><div class="combineCaption" id="cutText">みんな、あつまれ！</div></div></div><div id="paintNotice" class="paintNotice" hidden>ゆびで さぎょうルートを なぞろう！</div><div id="toast" class="toast"></div><div id="transform" class="transform"></div>
-<div class="overlay" id="overlay"><div class="titlecard"><div class="eyebrow">3D CITY BUILDER / MECHA ACTION</div><h1>へんけい建機<br>ビルダーロボ</h1><h2>かいじゅうシティ防衛戦</h2><div class="forms"><div><b>🚜</b>せいち</div><div><b>🛞</b>どうろ・ビルの しきち</div><div><b>✈️</b>そらをとぶ</div><div><b>🤖</b>たてる・たたかう</div></div><p>4きで まちを つくって、<br>かいじゅうや わるものから みんなを まもろう！</p><button id="start" class="start">あたらしく はじめる 🚀</button><button id="continue" class="start continue" hidden>つづきから 💾</button><div id="saveInfo" class="teamNote"></div><div class="bootLinks"><a href="?safe=1&v=10">かるい ひょうじで ひらく</a><a href="?v=10">ふつうの ひょうじ</a><a href="./recover">起動の しゅうふく</a></div><div class="teamNote" id="bootVersion">2026.12.15 r10</div><p>スマホ：スティックとボタン　／　PC：WASD・1〜4・スペース・F</p><div class="error" id="error" hidden>3Dを起動できません。WebGLに対応したブラウザで開いてください。</div></div></div>
-<div id="bootFault" class="bootFault" hidden><div class="titlecard"><h2>ゲームを ひらけないよ</h2><p id="bootFaultText"></p><p>セーブを けさずに もういちど ひらこう。</p><div class="bootLinks"><a href="?v=10">もういちど ひらく</a><a href="?safe=1&v=10">かるい ひょうじで ひらく</a></div></div></div>
+<div class="overlay" id="overlay"><div class="titlecard"><div class="eyebrow">3D CITY BUILDER / MECHA ACTION</div><h1>へんけい建機<br>ビルダーロボ</h1><h2>かいじゅうシティ防衛戦</h2><div class="forms"><div><b>🚜</b>せいち</div><div><b>🛞</b>どうろ・ビルの しきち</div><div><b>✈️</b>そらをとぶ</div><div><b>🤖</b>たてる・たたかう</div></div><p>4きで まちを つくって、<br>かいじゅうや わるものから みんなを まもろう！</p><button id="start" class="start">あたらしく はじめる 🚀</button><button id="continue" class="start continue" hidden>つづきから 💾</button><div id="saveInfo" class="teamNote"></div><div class="bootLinks"><a href="?safe=1&v=11">かるい ひょうじで ひらく</a><a href="?v=11">ふつうの ひょうじ</a><a href="./recover">起動の しゅうふく</a></div><div class="teamNote" id="bootVersion">2026.12.15 r11</div><p>スマホ：スティックとボタン　／　PC：WASD・1〜4・スペース・F</p><div class="error" id="error" hidden>3Dを起動できません。WebGLに対応したブラウザで開いてください。</div></div></div>
+<div id="bootFault" class="bootFault" hidden><div class="titlecard"><h2>ゲームを ひらけないよ</h2><p id="bootFaultText"></p><p>セーブを けさずに もういちど ひらこう。</p><div class="bootLinks"><a href="?v=11">もういちど ひらく</a><a href="?safe=1&v=11">かるい ひょうじで ひらく</a></div></div></div>
 <script>
 'use strict';
 let bootFailed=false;
@@ -434,7 +434,7 @@ Object.assign(S,{x:team[0].x,z:team[0].z,idle:0,raidMode:'auto',raidTimer:eventD
 function storePlayer(){if(S.combined||S.cut||S.special)return;Object.assign(team[S.mode],{x:S.x,z:S.z,y:S.y,rot:S.rot,walk:S.walking});}
 function loadPlayer(){let u=team[S.mode];Object.assign(S,{x:u.x,z:u.z,y:u.y,rot:u.rot,anim:1,walking:false,poses:parts.map(p=>p.poses[S.mode].slice())});u.goal=null;u.path=[];}
 function occupied(c,except=-1){return (S.combined||S.cut?cell(S.x,S.z)===c:team.some(u=>u.m!==2&&u.m!==except&&cell(u.x,u.z)===c));}
-function aim(e){return e.y+(enemySpecs[e.type]?.[3]??1.6)*(e.scale||1);}
+function aim(e){return e.y+(e.type==='VILLAIN'?.83:(enemySpecs[e.type]?.[3]??1.6)*(e.scale||1));}
 function nearestEnemy(x,z){return enemies.reduce((best,e)=>!best||Math.hypot(e.x-x,e.z-z)<Math.hypot(best.x-x,best.z-z)?e:best,null);}
 function autoBuildType(){let counts={};for(let c of grid)if(c.b)counts[c.b.type]=(counts[c.b.type]||0)+1;let homes=(counts.APART||0)+(counts.SHOP||0);let defense=['LASER','MISSILE','FREEZE','FLAME'],total=defense.reduce((n,k)=>n+(counts[k]||0),0);if(homes>=3&&total<Math.min(18,Math.floor(homes/3)))return defense.reduce((a,b)=>(counts[a]||0)<=(counts[b]||0)?a:b);if(homes>=10&&(counts.HOSPITAL||0)<1)return 'HOSPITAL';if(homes>=14&&(counts.STATION||0)<1)return 'STATION';if(homes>=6&&(counts.POLICE||0)<Math.min(4,Math.floor(homes/9)+1))return 'POLICE';if(homes>=9&&(counts.FIRE||0)<Math.min(4,Math.floor(homes/12)+1))return 'FIRE';if(homes>=85)return null;return (counts.APART||0)<(counts.SHOP||0)*1.6+1?'APART':'SHOP';}
 function reserved(c,u){let idx=c.z*N+c.x;return team.some(t=>t!==u&&t.orders?.some(o=>o.idx===idx&&o.kind!=='PATROL'))||paintDraft.some(o=>o.idx===idx&&o.kind!=='PATROL');}
@@ -543,7 +543,7 @@ function specialUI(){
  $('modeName').textContent=S.special==='hero'?'🦸 シティガーディアン HP '+Math.ceil(S.heroHP):'🚁 パトロールヘリ';
  $('main').innerHTML=S.special==='hero'?'<b>👊</b>パンチ':'<b>🦸</b>へんしん';
  $('sub').innerHTML=S.special==='hero'?'<b>✨</b>ひっさつ':'<b>💨</b>ダッシュ';
- $('hint').textContent=S.special==='hero'?'ギャング・ヴィランに ちかづいて たたかおう！':'じけんに ちかづくと ヒーローに へんしんできるよ！';
+ let e=nearestStreet(S.x,S.z);$('hint').textContent=S.special==='hero'?(e?(e.type==='VILLAIN'?villainSpec(e).name:'ギャング')+' HP '+Math.max(0,Math.ceil(e.hp))+'/'+e.max+'　👊 パンチ・✨ ひっさつ':'じけん かいけつ！ ヘリに もどろう！'):'じけんに ちかづくと ヒーローに へんしんできるよ！';
 }
 function leaveSpecial(){if(!S.special)return;if(S.special==='heli')Object.assign(heli,{x:S.x,z:S.z,y:5.5,rot:S.rot});S.special=null;heroTarget=null;heroStrike=heroLunge=0;loadPlayer();resetCamera();resetInput();}
 function selectHeli(){if(!S.started||S.combined||S.cut)return false;if(S.special){leaveSpecial();sync();return true;}storePlayer();resetInput();S.special='heli';Object.assign(S,heli,{anim:1,idle:0,fire:0,subCd:0,boost:0});resetCamera();sync();return true;}
@@ -928,25 +928,53 @@ if(v===1){for(let a of [-1,1]){p('roundShell',0x8795a7,a*1.05,-.04,0,.58,.28,1.5
  p('roundShell',steel,0,2.47,.02,.30,.16,.53);p('roundShell',dark,0,1.30,.40,.55,.23,.22);if(v===1){for(let a of [-1,1]){p('cyl',steel,a*.90,2.10,.2,.27,.85,.27,Math.PI/2);p('orb',C.red,a*.90,2.10,.64,.18,.18,.12,0,0,0,.95);}}else if(v===2){for(let a of [-1,1])p('roundShell',red,a*1.08,1.47,.25,.55,.96,.32,0,0,a*.17);}
 }let y=enemySpecs[e.type]?.[2]??2.7;if(e.boss){p('box',C.gold,0,y+.18,0,1.42,.09,.15,0,0,0,.9);}p('box',C.black,0,y,0,1.3,.12,.12);p('box',0x8de273,-.65+.65*e.hp/e.max,y+.025,.02,1.3*e.hp/e.max,.11,.13,0,0,0,.5);}
 function teamModel(u,sc=1){let m=trs(u.x,u.y,u.z,sc*(u.m===3?.78:1),sc*(u.m===3?1.30:1),sc*(u.m===3?.80:1),0,u.rot);for(let p of parts){let pose=p.poses[u.m].slice();if(u.m===3)slimHead(pose);if(u.m===3&&u.walk&&Math.abs(pose[0])>.15&&pose[1]<1.2)pose[2]+=Math.sin(S.time*8)*Math.sign(pose[0])*.15;piece(u.m===3?robotShape(p.shape,pose[3],pose[4],pose[5]):p.shape,p.color,m,...pose,p.glow);}if(u.m===2)for(let a of [-1,1])piece('cone',C.glow,m,a*.52,.4,-1.32,.3,.7,.3,-Math.PI/2,0,0,.95);}
+// Articulated original comic-book character models, with a distinct silhouette per villain.
 function humanModel(e,hero=true){
- let m=trs(e.x,e.y||0,e.z,1,1,1,0,e.rot||0),v=e.variant||0,col=hero?0x2074c8:[0x4b3f79,0x74474c,0x35634b][v%3],trim=hero?0xe14d38:0x282a39,skin=hero?0xe0b48c:0xb3acb6;
- let stride=(hero?S.walking:true)?Math.sin(S.time*10)*.26:0;
- const p=(sh,co,x,y,z,w,h,l,rx=0,ry=0,rz=0,g=0)=>piece(sh,co,m,x,y,z,w,h,l,rx,ry,rz,g);
- p('roundShell',col,0,.65,0,.34,.48,.23);
- p('armor',trim,0,.44,0,.35,.10,.24);
- p('orb',skin,0,.99,0,.25,.28,.24);
- p('armor',hero?0x31394c:trim,0,1.09,-.025,.26,.13,.25);
- p('box',hero?0xf3c751:0x9fedff,0,.99,.116,.18,.06,.035,0,0,0,.7);
- p('armor',hero?0xffcf55:0xbad1f0,0,.76,.129,.17,.17,.045,0,0,.785,.75);
- for(let a of [-1,1]){
-  p('roundShell',col,a*.21,.70,.03,.12,.29,.13,stride*a-(hero&&heroTarget?1.1:0),0,a*.20);
-  p('orb',skin,a*.23,.54,hero&&heroTarget?.24:.02,.12,.12,.12);
-  p('roundShell',col,a*.10,.25,.03,.15,.39,.15,stride*a);
-  p('armor',trim,a*.10,.085,.07,.17,.17,.24);
+ const v=hero?0:Math.abs(e.variant||0)%5,bulk=hero?1:[1.04,.78,1.36,.94,.88][v],tall=hero?1.12:[1.05,1.08,1.26,1.12,1.10][v];
+ const body=hero?0x174e99:[0x683426,0x29283c,0x4b6050,0x3c789e,0x53545f][v],trim=hero?0xc92f40:[0x313743,0x6e4a9c,0x344337,0x8cd3eb,0xd4a334][v],accent=hero?0xffdc69:villainSpec(e).color,skin=hero?0xe9b58c:[0xb98261,0x777c91,0xa6ad83,0xafd7e5,0xc6b19b][v];
+ const m=trs(e.x,e.y||0,e.z,bulk,tall,bulk,0,e.rot||0),p=(sh,co,x,y,z,w,h,l,rx=0,ry=0,rz=0,g=0)=>piece(sh,co,m,x,y,z,w,h,l,rx,ry,rz,g);
+ const stride=(hero?S.walking:true)?Math.sin(S.time*(hero?11:7)+(!hero?e.x:0))*.42:0,attack=hero&&heroTarget?1:0;
+ // Tapered chest, waist, articulated hips, smaller head and separate jaw.
+ p('cyl',0x343c48,0,.012,0,.45,.016,.40);
+ p('roundShell',body,0,.71,0,.42,.40,.25);
+ p('roundShell',body,0,.48,0,.27,.25,.21);
+ p('armor',trim,0,.43,0,.31,.095,.24);
+ p('armor',accent,0,.44,.13,.12,.09,.055,0,0,0,.45);
+ p('cyl',skin,0,.95,0,.10,.13,.10);
+ p('roundShell',skin,0,1.08,.01,.225,.28,.21);
+ p('roundShell',hero?0x252d3a:trim,0,1.17,-.02,.24,.16,.23);
+ p('armor',hero?0x244467:0x273746,0,1.10,.106,.22,.085,.06);
+ for(let k of [-1,1])p('box',hero?0xe7f4ff:accent,k*.047,1.105,.139,.064,.025,.024,0,0,0,.9);
+ p('box',skin,0,1.035,.116,.12,.065,.035);
+ if(hero){
+  p('armor',0xc83042,0,.79,.137,.245,.205,.045,0,0,Math.PI/4);
+  p('armor',accent,0,.79,.169,.115,.115,.030,0,0,Math.PI/4,.7);
+  for(let k of [-1,1])p('armor',accent,k*.145,.865,.10,.12,.07,.10,0,0,k*.2);
+ }else if(v===0){p('cyl',accent,0,.75,.14,.18,.055,.18,Math.PI/2,0,0,.85);}
+ else if(v===1){p('armor',trim,0,1.09,.13,.22,.18,.065);p('box',accent,0,1.112,.17,.16,.04,.025,0,0,0,.9);}
+ else if(v===2){p('armor',trim,0,.77,.12,.32,.25,.08);p('armor',accent,0,.77,.18,.16,.13,.04);}
+ else if(v===3){p('armor',accent,0,.76,.15,.19,.25,.08,0,0,.78,.8);for(let k of [-1,1])p('cone',accent,k*.078,1.29,-.01,.10,.25,.10,0,0,k*.28,.4);}
+ else{p('box',accent,0,.79,.15,.07,.23,.045,0,0,-.55,.9);p('box',accent,.02,.70,.16,.12,.04,.045,0,0,-.55,.9);}
+ for(let k of [-1,1]){
+  const shoulder=mul(m,trs(k*.235,.83,0,1,1,1,-stride*k-attack*(k>0?1.4:.25),0,k*.16));
+  piece('roundShell',body,shoulder,0,-.105,0,.155,.25,.16);
+  piece('roundShell',trim,shoulder,0,-.29,.025,v===0&&!hero?.21:.14,.19,v===0&&!hero?.22:.15);
+  piece('orb',hero?trim:skin,shoulder,0,-.40,.045,.14,.14,.14);
+  if(!hero&&v===0){piece('cyl',accent,shoulder,0,-.32,.10,.13,.10,.13,Math.PI/2,0,0,.9);}
+  if(!hero&&v===2)piece('armor',trim,shoulder,0,.01,0,.25,.19,.23);
+  if(!hero&&v===3)piece('cone',accent,shoulder,k*.02,.055,0,.15,.29,.15,0,0,k*.38,.5);
+  if(!hero&&v===4)piece('box',accent,shoulder,0,-.23,.08,.09,.12,.025,0,0,0,.85);
+  const leg=mul(m,trs(k*.095,.42,0,1,1,1,stride*k));
+  piece('roundShell',body,leg,0,-.095,0,.155,.24,.16);
+  piece('roundShell',hero?trim:body,leg,0,-.27,.012,.14,.23,.15,-Math.max(0,-stride*k)*.65);
+  piece('armor',trim,leg,0,-.36,.055,.17,.13,.25);
  }
- // Cape follows the body and sways when running.
- p('box',trim,0,.55,-.20,.39,.66,.045,.22+Math.sin(S.time*6)*.10,0,stride*.16);
- if(!hero){p('armor',trim,-.20,.83,0,.17,.14,.23);p('armor',trim,.20,.83,0,.17,.14,.23);}
+ if(hero||v===1||v===3){
+  const cape=hero?0xc82e3e:v===1?0x302444:0x5595b7,flow=(hero?Math.abs(stride):.12)*.55+Math.sin(S.time*5)*.075;
+  for(let j=0;j<3;j++)p('armor',cape,(j-1)*.133,.56,-.19-flow*.20,.16,.67,.035,.19+flow,0,(j-1)*.035);
+ }
+ if(!hero&&v===0){for(let k of [-1,1]){p('roundShell',trim,k*.15,.70,-.17,.17,.36,.18);p('orb',accent,k*.15,.89,-.17,.12,.10,.12,0,0,0,.85);}}
+ if(!hero&&v===4){for(let k of [-1,1]){p('box',trim,k*.12,1.20,-.015,.07,.19,.13,0,0,-k*.30);p('orb',accent,k*.13,1.31,-.015,.065,.065,.065,0,0,0,.9);}}
 }
 function heliModel(h){
  let m=trs(h.x,h.y,h.z,1,1,1,0,h.rot),p=(sh,co,x,y,z,w,h,l,rx=0,ry=0,rz=0,g=0)=>piece(sh,co,m,x,y,z,w,h,l,rx,ry,rz,g);
@@ -1011,7 +1039,7 @@ function loop(now){let dt=Math.min(.05,Math.max(.001,(now-last)/1000));last=now;
  try{if(S.started&&!document.hidden){update(dt);if(now-lastDraw>=(gl?(touchDevice?1000/30:0):1000/15)){render(dt);lastDraw=now;}if(now-lastMini>=200){minimap();updateAlerts();lastMini=now;}}}catch(e){console.warn(e);showBootFailure(e.message||'ゲームの ひょうじに しっぱいしたよ');return;}
  requestAnimationFrame(loop);
 }requestAnimationFrame(loop);
-$('bootVersion').textContent='2026.12.15 r10 / '+(gl?'3D':'かるい ひょうじ');
+$('bootVersion').textContent='2026.12.15 r11 / '+(gl?'3D':'かるい ひょうじ');
 // Exposed state for local smoke tests; not required for play.
 window.__builder={S,grid,parts,villainSpecs,villainCrime,selectHeli,toggleHero,heroAttack,heroTick,launchFestival,fireworksTick,get fireworks(){return fireworks},medicTick,isNight,festivalTick,trainTrack,difficulties,setDifficulty,difficulty,eventDelay,citizenPassable,landmarks,resumeAudio,resetInput,alertVector,updateAlerts,happinessTick,damageBuilding,ignite,scoreCity,airWater,combinedMove,swordTick,fireTick,ensureEmergencyStations,paintCell,paintSegment,assignRoute,routeTick,screenCell,resetCamera,neighbors,buildable,hurt,mode,place,startWave,sample,hit,mainAction,terrainWork,subAction,team,combine,saveGame,getSave,restore,update,render,cell,passable,get webgl(){return !!gl},get enemies(){return enemies},get gangs(){return gangs},crimeTick,routeChoice,get units(){return units},get cars(){return cars},defs};
 </script><script>if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(console.warn));}</script></body></html>
