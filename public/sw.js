@@ -1,4 +1,4 @@
-const CACHE='builder-robo-tablet-startup-20261215-r2';
+const CACHE='builder-robo-route-fire-20261215-r3';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
