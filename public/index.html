@@ -336,7 +336,7 @@ const airborne=e=>e.type==='UFO'||e.type==='DRAGON';
 const enemySpecs={KAIJU:[2.1,1.38,4.25,1.6],EVIL:[2.8,1.7,2.7,2.15],UFO:[3.4,2.35,.8,0],GANG:[4.3,1.12,1.75,.8],BEETLE:[2.35,2.05,2.65,1.15],SCORPION:[2.65,1.8,3.2,1.1],DRAGON:[3.3,1.75,2.2,.4],TANK:[2.4,2.1,2.15,.85],WALKER:[2.8,1.65,3.1,1.8]};
 function startWave(randomRaid=false){if(!S.started||S.phase==='BATTLE'||S.cut)return;storePlayer();for(let u of team){u.orderPath=[];u.orderTarget=null;u.goal=null;u.path=[];u.cd=0;u.battlePlan=0;}S.phase='BATTLE';S.hp=100;S.invuln=0;S.lastHit=S.time;let choice=randomRaid===true?difficulty().autoSize:$('battleChoice').value;S.battleSize=$('battleChoice').value||'normal';let count=({normal:5,hard:10,massive:16})[choice]||5;let types=Object.keys(raidNames).filter(k=>k!=='GANG'),selected=$('enemyChoice').value,type=randomRaid!==true&&types.includes(selected)?selected:types[Math.floor(Math.random()*types.length)];S.raidType=type;let sides=[{axis:'x',sign:-1,d:S.x+H,name:'ひだり'},{axis:'x',sign:1,d:H-S.x,name:'みぎ'},{axis:'z',sign:-1,d:S.z+H,name:'おく'},{axis:'z',sign:1,d:H-S.z,name:'てまえ'}].sort((a,b)=>b.d-a.d);let far=sides.filter(side=>side.d>=Math.max(H,sides[0].d-5)),primary=far[Math.floor(Math.random()*far.length)],secondary=sides.find(side=>side!==primary),offset=rand(-2,2),bossVariant=Math.floor(Math.random()*3);for(let i=0;i<count;i++){let boss=i===0,side=count>=10&&i%2===1?secondary:primary,along=clamp(-H+3+((i+.5)/count)*(2*H-6)+offset,-H+1,H-1),x=side.axis==='x'?side.sign*(H-.7):along,z=side.axis==='z'?side.sign*(H-.7):along,variant=boss?bossVariant:(bossVariant+i)%3;let base=Math.min(1500,650+110*S.wave),hp=type==='GANG'?(100+20*S.wave)*(boss?2:1):Math.round(base*(boss?1.8:.58)*difficulty().hp),sp=enemySpecs[type][0]*difficulty().speed;let scale=type==='GANG'?(boss?1.12:1):boss?enemySpecs[type][1]:.84;enemies.push({type,boss,variant,scale,x,z,y:airborne({type})?(boss?4.5:3.8):0,hp,max:hp,sp:sp*(boss?.8:1),rot:0,cd:1+Math.random(),freeze:0,stolen:0,flee:false});}sync();beep(85,30,.55,.16,'sawtooth');toast('🚨 '+primary.name+'から '+raidNames[type]+' '+count+'たい！'+(type==='GANG'?' リーダー しゅつげん！':' 巨大ボス しゅつげん！'));}
 function endWave(win){if(S.phase!=='BATTLE')return;S.phase='BUILD';enemies=[];bullets=[];split();for(let u of team){u.goal=null;u.path=[];u.battlePlan=0;u.cd=0;}S.raidTimer=eventDelay('raid');S.hp=100;if(win){happinessChange(3);let b=160+Math.floor(S.pop*.25);S.money+=b;S.wave++;toast('🎉 まちを まもったぞ！ +💰'+b);beep(500,1050,.4,.1)}else{happinessChange(-2*difficulty().loss);toast('🔧 まちを なおして もういちど！');}sync();saveGame(false)}
-function hit(e,d,freeze=false){if(!enemies.includes(e)&&!gangs.includes(e))return;e.hp-=d;if(freeze)e.freeze=3.5;burst(e.x,aim(e),e.z,freeze?C.glow:C.orange,3);if(e.hp<=0){if(e.stolen){S.money+=e.stolen+30;toast('🚓 ギャングたいほ！ おかねを とりもどした！');}burst(e.x,e.y+1,e.z,C.gold,15);enemies=enemies.filter(x=>x!==e);gangs=gangs.filter(x=>x!==e);beep(100,35,.2,.06,'square');}}
+function hit(e,d,freeze=false){if(!enemies.includes(e)&&!gangs.includes(e))return;e.hp-=d;if(freeze)e.freeze=3.5;burst(e.x,aim(e),e.z,freeze?C.glow:C.orange,3);if(e.hp<=0){if(e.stolen){S.money+=e.stolen+30;toast('💰 ぬすまれた おかねを とりもどした！');}burst(e.x,e.y+1,e.z,C.gold,15);enemies=enemies.filter(x=>x!==e);gangs=gangs.filter(x=>x!==e);beep(100,35,.2,.06,'square');}}
 function area(x,z,r,d,air=false){for(let e of [...enemies])if((air||!airborne(e))&&Math.hypot(e.x-x,e.z-z)<r)hit(e,d);}
 function hurt(d){if(S.phase!=='BATTLE'||S.invuln>0||S.cut)return;if(S.combined)d*=.55;S.invuln=.45;S.lastHit=S.time;S.hp=Math.max(0,S.hp-d);S.shake=.12;if(!S.hp)endWave(false)}
 function specialFX(kind,x,y,z,color,power=1,extra={}){let life=kind==='slash'?.40:kind==='water'?.85:.36;effects.push({kind,x,y,z,color,power,life,max:life,...extra});if(effects.length>36)effects.shift();}
@@ -565,25 +565,88 @@ function heroTick(dt,dx,dz){S.walking=false;if(S.special==='heli'){specialMove(d
 }
 function heroDamage(d){if(S.special!=='hero')return;S.heroHP=Math.max(0,S.heroHP-d);if(!S.heroHP){toggleHero();toast('🚁 ヘリに もどって やすもう！');}}
 $('heliBtn').onclick=selectHeli;$('heroBtn').onclick=toggleHero;
+// Original comic-book villains. All street incidents remain independent of monster raids.
+const villainSpecs=[
+ {name:'ブラスト',hp:260,speed:1.15,attack:14,police:58,action:'blast',color:0xe36b36},
+ {name:'シャドウ',hp:230,speed:1.55,attack:11,police:46,action:'theft',color:0x8b70d5},
+ {name:'タイタン',hp:340,speed:.90,attack:19,police:82,action:'smash',color:0x6a9a64},
+ {name:'フロスト',hp:250,speed:1.15,attack:12,police:52,action:'freeze',color:0x83d9ee},
+ {name:'ボルト',hp:280,speed:1.40,attack:16,police:65,action:'surge',color:0xf1cb4c}
+];
+function villainSpec(e){return villainSpecs[(Math.abs(e.variant||0)|0)%villainSpecs.length];}
+const streetPaths=new WeakMap();
+function streetTravel(e,tx,tz,dt,speed){
+ let d=Math.hypot(tx-e.x,tz-e.z);if(d<.12)return;
+ let angle=Math.atan2(tx-e.x,tz-e.z),step=Math.min(d,speed*dt),nx=e.x+Math.sin(angle)*step,nz=e.z+Math.cos(angle)*step;
+ if(passable(cell(nx,e.z))&&passable(cell(nx,nz))){e.rot=angle;e.x=nx;e.z=nz;return;}
+ let target=cell(tx,tz),memo=streetPaths.get(e);
+ if(!target)return;
+ if(!memo||memo.target!==target||memo.path.some(c=>!passable(c))||memo.expires<S.time){
+  let path=findOrderPath(e,target,!passable(target));memo={target,path:path||[],expires:S.time+1.5};streetPaths.set(e,memo);
+ }
+ let c=memo.path[0];if(c){if(travel(e,c.wx,c.wz,dt,speed))memo.path.shift();}
+}
+function policeDisable(u,e){u.hp=0;u.disabled=28;u.emergency=false;happinessChange(-1.2);burst(u.x,.65,u.z,C.orange,15);ring(u.x,.12,u.z,C.orange,1.1);toast('🚓 パトカーが やられた！ ヒーローの しゅつどうだ！');}
+function villainCrime(e,c){
+ let v=villainSpec(e);e.cd=12;
+ if(v.action==='theft'){
+  let n=Math.min(Math.max(0,Math.floor(S.money)),650);S.money-=n;e.stolen=(e.stolen||0)+n;happinessChange(-2);e.flee=true;let axis=Math.abs(e.x)>Math.abs(e.z);e.tx=axis?(e.x<0?-H+.6:H-.6):e.x;e.tz=axis?e.z:(e.z<0?-H+.6:H-.6);toast('💰 シャドウが '+n+' を ぬすんだ！');
+ }else if(v.action==='blast'){
+  burst(c.wx,1.4,c.wz,0xff903e,32);ring(c.wx,.2,c.wz,C.gold,1.7);damageBuilding(c,c.b.hp,true);beep(130,45,.28,.08,'triangle');toast('💥 ブラストが たてものを はかい！');
+ }else if(v.action==='smash'){
+  burst(c.wx,1,c.wz,0xa7bc83,22);ring(c.wx,.15,c.wz,C.orange,1.4);damageBuilding(c,85,true);toast('💥 タイタンが まちを はかい！');
+ }else if(v.action==='freeze'){
+  damageBuilding(c,25,true);ring(c.wx,.5,c.wz,0xa2e9ff,1.4);burst(c.wx,1.4,c.wz,0xa2e9ff,24);happinessChange(-.6);toast('❄️ フロストが まちを こおらせた！');
+ }else{
+  damageBuilding(c,35,true);if(c.b)ignite(c);blast(e.x,.7,e.z,c.wx,1.2,c.wz,C.gold,.8);toast('⚡ ボルトが まちを こうげき！');
+ }
+}
 function crimeTick(dt){
  S.crimeTimer=(Number.isFinite(S.crimeTimer)?S.crimeTimer:eventDelay('crime'))-dt;
- if(S.crimeTimer<=0){S.crimeTimer=eventDelay('crime');if(gangs.length<4&&grid.some(c=>c.b&&['HOME','APART','SHOP','HOSPITAL','STATION'].includes(c.b.type))){
- let axis=Math.random()<.5,sign=Math.random()<.5?-1:1,along=rand(-H+2,H-2),x=axis?sign*(H-.7):along,z=axis?along:sign*(H-.7);
- let villain=Math.random()<.48;gangs.push({type:villain?'VILLAIN':'GANG',boss:false,variant:Math.floor(Math.random()*3),scale:.66,x,z,y:0,hp:villain?210:90,max:villain?210:90,sp:villain?1.65:1.35,rot:0,cd:0,freeze:0,stolen:0,flee:false});happinessChange(-.8);toast(villain?'⚠️ ヴィラン とうじょう！':'🚨 ギャング！ パトカー しゅつどう！');
- }}
+ if(S.crimeTimer<=0){
+  S.crimeTimer=eventDelay('crime');
+  let targets=grid.filter(c=>c.b&&['HOME','APART','SHOP','HOSPITAL','STATION'].includes(c.b.type));
+  if(gangs.length<6&&targets.length){
+   let center=targets[Math.floor(Math.random()*targets.length)],spots=grid.filter(c=>passable(c)&&Math.hypot(c.wx-center.wx,c.wz-center.wz)>=5&&Math.hypot(c.wx-center.wx,c.wz-center.wz)<=12);
+   let road=spots.filter(c=>c.t===2);if(road.length)spots=road;
+   let count=['serious','oni'].includes(S.difficulty)&&gangs.length<=4?2:1;
+   for(let i=0;i<count&&spots.length;i++){
+    let c=spots[Math.floor(Math.random()*spots.length)],villain=Math.random()<.70,variant=villain?Math.floor(Math.random()*villainSpecs.length):Math.floor(Math.random()*3),v=villainSpecs[variant];
+    gangs.push({type:villain?'VILLAIN':'GANG',boss:false,variant,scale:.66,x:c.wx,z:c.wz,y:0,hp:villain?v.hp:90,max:villain?v.hp:90,sp:villain?v.speed:1.15,rot:0,cd:0,freeze:0,stolen:0,flee:false});happinessChange(-.6);toast(villain?'⚠️ '+v.name+' とうじょう！':'🚨 ギャング とうじょう！');
+   }
+  }
+ }
  for(let e of [...gangs]){
-  happinessChange(-(e.type==='VILLAIN'?.055:.025)*dt);e.cd=Math.max(0,(e.cd||0)-dt);if(e.type==='VILLAIN'&&S.special==='hero'&&Math.hypot(e.x-S.x,e.z-S.z)<1.5){if(e.cd<=0){e.cd=1.3;heroDamage(9);specialFX('slash',e.x,.65,e.z,C.red,.45,{rot:e.rot});}continue;}
-  let targets=grid.filter(c=>c.b&&['SHOP','APART','HOME'].includes(c.b.type)),t=targets.sort((a,b)=>Math.hypot(a.wx-e.x,a.wz-e.z)-Math.hypot(b.wx-e.x,b.wz-e.z))[0];
-  let tx=e.flee?e.tx:t?.wx??0,tz=e.flee?e.tz:t?.wz??0,d=Math.hypot(tx-e.x,tz-e.z);if(e.type==='VILLAIN'&&S.special==='hero'&&Math.hypot(S.x-e.x,S.z-e.z)<4){tx=S.x;tz=S.z;d=Math.hypot(tx-e.x,tz-e.z);}e.rot=Math.atan2(tx-e.x,tz-e.z);let step=Math.min(d,Math.min(e.sp,e.type==='VILLAIN'?1.65:1.35)*dt);let nx=clamp(e.x+Math.sin(e.rot)*step,-H+.2,H-.2),nz=clamp(e.z+Math.cos(e.rot)*step,-H+.2,H-.2);if(passable(cell(nx,e.z)))e.x=nx;if(passable(cell(e.x,nz)))e.z=nz;
-  if(e.flee&&d<.45){gangs=gangs.filter(x=>x!==e);continue;}
-  if(e.type==='VILLAIN'&&d<1.7){if(e.cd<=0&&t?.b&&Math.hypot(t.wx-e.x,t.wz-e.z)<1.7){e.cd=4;damageBuilding(t,6);happinessChange(-.18);}continue;}
-  if(!e.flee&&d<1.7){e.stolen=Math.min(60,Math.floor(S.money));S.money-=e.stolen;if(e.stolen>0)happinessChange(-.8*difficulty().loss);e.flee=true;let axis=Math.abs(e.x)>Math.abs(e.z);e.tx=axis?(e.x<0?-H:H):e.x;e.tz=axis?e.z:(e.z<0?-H:H);toast('💰 ギャングが おかねを ぬすんだ！');}
+  let villain=e.type==='VILLAIN',v=villain?villainSpec(e):null,speed=villain?v.speed:1.15;
+  happinessChange(-(villain?.040:.018)*dt);e.cd=Math.max(0,(e.cd||0)-dt);e.policeCd=Math.max(0,(e.policeCd||0)-dt);e.heroCd=Math.max(0,(e.heroCd||0)-dt);
+  let hd=Math.hypot(e.x-S.x,e.z-S.z);
+  if(villain&&S.special==='hero'&&hd<4&&!e.flee){
+   if(hd<1.5){if((e.heroCd||0)<=0){e.heroCd=1.45;heroDamage(v.attack);specialFX('slash',e.x,.65,e.z,v.color,.45,{rot:e.rot});}continue;}
+   streetTravel(e,S.x,S.z,dt,speed);continue;
+  }
+  if(villain){
+   let cop=units.find(u=>u.type==='POLICE'&&!u.disabled&&Math.hypot(u.x-e.x,u.z-e.z)<2.5);
+   if(cop&&e.policeCd<=0){e.policeCd=1.5;cop.hp=Math.max(0,(Number.isFinite(cop.hp)?cop.hp:100)-v.police);specialFX('slash',e.x,.55,e.z,v.color,.55,{rot:Math.atan2(cop.x-e.x,cop.z-e.z)});burst(cop.x,.55,cop.z,C.orange,7);if(!cop.hp)policeDisable(cop,e);}
+  }
+  if(e.flee){
+   if(Math.hypot(e.tx-e.x,e.tz-e.z)<.6){gangs=gangs.filter(x=>x!==e);continue;}
+   streetTravel(e,e.tx,e.tz,dt,speed);continue;
+  }
+  let targets=grid.filter(c=>c.b&&['SHOP','APART','HOME'].includes(c.b.type));
+  let t=targets.sort((a,b)=>Math.hypot(a.wx-e.x,a.wz-e.z)-Math.hypot(b.wx-e.x,b.wz-e.z))[0];
+  if(!t)continue;
+  let d=Math.hypot(t.wx-e.x,t.wz-e.z);
+  if(d<1.7){
+   if(villain){if(e.cd<=0)villainCrime(e,t);}
+   else{e.stolen=Math.min(60,Math.max(0,Math.floor(S.money)));S.money-=e.stolen;if(e.stolen>0)happinessChange(-.8*difficulty().loss);e.flee=true;let axis=Math.abs(e.x)>Math.abs(e.z);e.tx=axis?(e.x<0?-H+.6:H-.6):e.x;e.tz=axis?e.z:(e.z<0?-H+.6:H-.6);toast('💰 ギャングが おかねを ぬすんだ！');}
+  }else streetTravel(e,t.wx,t.wz,dt,speed);
  }
  for(let u of units)if(u.type==='POLICE'){
-  u.cd=Math.max(0,u.cd-dt);let target=gangs.filter(e=>e.type==='GANG').reduce((a,b)=>!a||Math.hypot(b.x-u.x,b.z-u.z)<Math.hypot(a.x-u.x,a.z-u.z)?b:a,null);u.emergency=!!target;
+  if(u.disabled>0){u.disabled=Math.max(0,u.disabled-dt);u.emergency=false;if(u.disabled===0){u.hp=100;u.x=u.c.wx;u.z=u.c.wz;u.cd=0;}continue;}
+  u.cd=Math.max(0,(u.cd||0)-dt);let target=nearestStreet(u.x,u.z);u.emergency=!!target;
   let tx=target?target.x:u.c.wx,tz=target?target.z:u.c.wz,d=Math.hypot(tx-u.x,tz-u.z);
-  if(d>(target?2.5:.15)){u.rot=Math.atan2(tx-u.x,tz-u.z);let step=Math.min(d,3.6*dt);u.x+=Math.sin(u.rot)*step;u.z+=Math.cos(u.rot)*step;}
-  if(target&&d<3.4&&u.cd<=0){u.cd=1.8;hit(target,25);burst(u.x,.7,u.z,C.glow,4);}
+  if(d>(target?1.8:.15)){u.rot=Math.atan2(tx-u.x,tz-u.z);let step=Math.min(d,3.6*dt);u.x+=Math.sin(u.rot)*step;u.z+=Math.cos(u.rot)*step;}
+  if(target&&d<2.6&&u.cd<=0){u.cd=1.8;hit(target,target.type==='VILLAIN'?3:25);burst(u.x,.7,u.z,C.glow,4);}
  }
 }
 function emergencySiren(dt){}
@@ -921,7 +984,7 @@ function drawSpecialFX(f,I,k){
 function render(dt){let bounds=canvas.getBoundingClientRect(),w=bounds.width,h=bounds.height;if(w<1||h<1)return;let dpr=Math.min(devicePixelRatio||1,gl?(touchDevice?1.15:1.5):1),bw=Math.max(1,Math.round(w*dpr)),bh=Math.max(1,Math.round(h*dpr));if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;}if(gl){gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(...(isNight()?[.005,.008,.018,1]:[.30,.58,.76,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);}else{ctx.fillStyle=isNight()?'#02040b':'#7dc4e0';ctx.fillRect(0,0,canvas.width,canvas.height);polys=[];}let trans=S.anim<1?Math.sin(S.anim*Math.PI):0;let distance=(w/h<.85?1.17:1)*(S.started?1:.77),cy=(S.special==='hero'?4.5:S.special==='heli'?14:S.cut?22:21)*distance,cz=(S.special==='hero'?6.1:S.special==='heli'?15:S.cut?19:18)*distance;let angle=S.cut?-.75*Math.sin((1-S.cut/5.2)*Math.PI):0;let dest=[Math.sin(angle)*cz,cy,Math.cos(angle)*cz];if(!cameraOffset)cameraOffset=dest.slice();for(let i=0;i<3;i++)cameraOffset[i]=mix(cameraOffset[i],dest[i],Math.min(1,dt*7));if(paintCamera){eye=paintCamera.eye.slice();look=paintCamera.look.slice();}else{look=festivalLeft>0&&!S.special&&festivalCenter?[festivalCenter.x,4.2,festivalCenter.z-1]:[S.x,S.y*.42+(S.special==='hero'?.55:.4),S.z-.5];eye=look.map((v,i)=>v+cameraOffset[i]);}vp=mul(persp(.82,canvas.width/canvas.height,.1,120),view(eye,look));if(gl){gl.uniformMatrix4fv(loc.uVP,false,vp);gl.uniform3fv(loc.uEye,eye);}lastGeo=null;let I=ident();piece('box',isNight()?0x02040a:0x3a93b8,I,0,-.37,0,120,.3,120);for(let c of grid){if(Math.abs(c.wx-S.x)>26||Math.abs(c.wz-S.z)>26)continue;let night=isNight(),co=c.t===0?((c.x+c.z)%2?0xab8156:0xa67b50):c.t===2?0x596573:c.t===3?0xb5b7b0:((c.x+c.z)%2?0x84bd71:0x8ac47a);piece('box',co,I,c.wx,-.13,c.wz,1.99,.26,1.99);if(night&&c.t===2&&(c.x+c.z)%4===0){piece('cyl',0x526b76,I,c.wx+.68,.55,c.wz+.68,.07,1.18,.07);piece('orb',0xffd97c,I,c.wx+.68,1.22,c.wz+.68,.17,.18,.17,0,0,0,.85);}if(c.t===0&&(gl||((c.x+c.z)%3===0))){let seed=Math.sin(c.x*11+c.z*7);piece('orb',0x7f7972,I,c.wx+seed*.52,.07,c.wz+Math.cos(c.x*3+c.z)*.4,.45,.3,.36);}
 if(c.t===2){if(c.x%3===0&&c.z%3!==0){piece('box',0xe5d6a1,I,c.wx,.012,c.wz,.045,.015,.9);}else if(c.z%3===0&&c.x%3!==0){piece('box',0xe5d6a1,I,c.wx,.012,c.wz,.9,.015,.045);}}if(c.b){building(c);if(c.b.burn){let h=defs[c.b.type][6];for(let j=0;j<3;j++){let a=S.time*5+j*2.1;piece('cone',j===1?C.gold:0xff702b,I,c.wx+Math.sin(a)*.25,h+.4+Math.sin(a)*.1,c.wz+Math.cos(a)*.25,.5,.9,.5,0,a,0,.9);piece('orb',0x66747c,I,c.wx+Math.sin(a*.45)*.4,h+1+j*.43,c.wz,.5+j*.19,.5+j*.19,.5+j*.19);}}}}
 if(S.started&&S.phase==='BUILD'&&!S.special&&S.mode!==2&&!paintMode){let c=S.mode===1?cell(S.x,S.z):front();if(c){let co=c.b&&!replaceable(c)?C.red:C.glow;for(let a of [-1,1]){piece('box',co,I,c.wx+a*.88,.04,c.wz,.08,.06,1.82,0,0,0,.9);piece('box',co,I,c.wx,.04,c.wz+a*.88,1.82,.06,.08,0,0,0,.9);}}}
-for(let p of citizens){if(Math.abs(p.x-S.x)>24||Math.abs(p.z-S.z)>24)continue;let y=.25+Math.abs(Math.sin(S.time*10+p.x))*.06;piece('cyl',p.color,I,p.x,y,p.z,.19,.39,.19);piece('orb',0xf1c99c,I,p.x,y+.32,p.z,.19,.19,.19);}trainModel();for(let c of cars)if(Math.abs(c.x-S.x)<27&&Math.abs(c.z-S.z)<27)carModel(c.x,c.z,c.rot,c.color);for(let u of units)carModel(u.x,u.z,u.rot,u.type==='FIRE'?C.red:u.type==='MEDIC'?0xe8e8e5:0x357dd9,true,u.emergency);
+for(let p of citizens){if(Math.abs(p.x-S.x)>24||Math.abs(p.z-S.z)>24)continue;let y=.25+Math.abs(Math.sin(S.time*10+p.x))*.06;piece('cyl',p.color,I,p.x,y,p.z,.19,.39,.19);piece('orb',0xf1c99c,I,p.x,y+.32,p.z,.19,.19,.19);}trainModel();for(let c of cars)if(Math.abs(c.x-S.x)<27&&Math.abs(c.z-S.z)<27)carModel(c.x,c.z,c.rot,c.color);for(let u of units){carModel(u.x,u.z,u.rot,u.disabled>0?0x53545b:u.type==='FIRE'?C.red:u.type==='MEDIC'?0xe8e8e5:0x357dd9,true,u.emergency);if(u.disabled>0)for(let j=0;j<3;j++)piece('orb',0x555966,I,u.x+Math.sin(S.time*2+j)*.16,.8+j*.23,u.z,.21+j*.08,.21+j*.08,.21+j*.08);}
 for(let e of [...enemies,...gangs])enemyModel(e);for(let b of bullets)projectileModel(b,I);for(let f of effects){if(f.life<=0)continue;let k=f.life/f.max;if(f.kind==='beam'){let dx=f.tx-f.x,dy=f.ty-f.y,dz=f.tz-f.z,len=Math.hypot(dx,dy,dz),yaw=Math.atan2(dx,dz),pitch=-Math.atan2(dy,Math.hypot(dx,dz)),width=(.12+.24*k)*f.power;let mat=trs((f.x+f.tx)/2,(f.y+f.ty)/2,(f.z+f.tz)/2,1,1,1,pitch,yaw);piece('box',f.color,mat,0,0,0,width*2,width*2,len,0,0,0,1);piece('box',0xffffff,mat,0,0,0,width*.68,width*.68,len+.08,0,0,0,1);piece('orb',f.color,I,f.tx,f.ty,f.tz,width*4,width*4,width*4,0,0,0,1);}else if(f.kind==='slash'||f.kind==='water'||f.kind==='muzzle'){drawSpecialFX(f,I,k);}else{let r=f.power*(.25+1.3*(1-k));for(let i=0;i<18;i++){let a=i*TAU/18;piece('box',f.color,I,f.x+Math.sin(a)*r,f.y,f.z+Math.cos(a)*r,.10+.17*k,.07+.12*k,r*.35,0,a+Math.PI/2,0,1);}}}fireworksModel(I);for(let f of fx)piece('box' ,f.color,I,f.x,f.y,f.z,f.size,f.size,f.size,S.time*8,0,S.time*6,.7);
 if(S.started&&!S.combined&&!S.cut)for(let u of team)if(S.special||u.m!==S.mode)teamModel(u);if(S.special==='hero'){humanModel(S,true);heliModel(heli);}else if(S.special==='heli'){heliModel(S);}else if(S.combined){combinedModel();}else if(S.cut){let t=1-S.cut/5.2;if(t<.57){for(let u of team){let k=ease((t-.35-u.m*.035)/.11);if(k<1)teamModel({...u,x:mix(u.x,S.x,k),z:mix(u.z,S.z,k),y:mix(u.y,1.6,k)},Math.max(.04,1-k));}}if(t>.33)combinedModel(clamp((t-.33)/.51,0,1));}else{let m=trs(S.x,S.y+trans*.55,S.z,S.mode===3?.78:1,S.mode===3?1.30:1,S.mode===3?.80:1,0,S.rot+trans*.22);piece('cyl',0x455760,I,S.x,.025,S.z,2.2,.025,2.2);for(let i=0;i<parts.length;i++){let p=parts[i],pose=S.poses[i].slice();if(S.mode===3)slimHead(pose);if(S.mode===3&&S.anim===1&&S.walking){let sway=Math.sin(S.time*11)*Math.sign(pose[0]);if(Math.abs(pose[0])<.65&&Math.abs(pose[0])>.15&&pose[1]<1.14){pose[2]+=sway*.15;pose[1]+=Math.max(0,sway)*.08;}else if(Math.abs(pose[0])>.8&&pose[1]<1.75)pose[2]-=sway*.11;}if(S.mode===3&&S.anim===1&&S.punch&&pose[0]>.85&&pose[1]<1.7)pose[2]+=.95*Math.sin(S.punch/.3*Math.PI);piece(S.mode===3?robotShape(p.shape,pose[3],pose[4],pose[5]):p.shape,p.color,m,...pose,p.glow);}if(S.mode===2&&S.anim===1){for(let a of [-1,1])piece('cone',C.glow,m,a*.52,.4,-1.32,.3,.64+Math.sin(S.time*25)*.15,.3,-Math.PI/2,0,0,.95);}if(trans>.1){for(let i=0;i<12;i++){let a=i*TAU/12+S.time*3;piece('box',C.glow,I,S.x+Math.sin(a)*2.1,S.y+.35+trans*.9,S.z+Math.cos(a)*2.1,.15,.15,.15,0,a,0,.9);}}}for(let o of [...(team[S.mode].orders||[]),...paintDraft].slice(0,160)){let c=grid[o.idx];if(!c||Math.abs(c.wx-S.x)>26||Math.abs(c.wz-S.z)>26)continue;piece('box',C.gold,I,c.wx,.035,c.wz,.38,.025,.38,0,0,0,.8);}if(paintMode&&paintLast){let c=paintLast;for(let a of [-1,1]){piece('box',C.gold,I,c.wx+a*.88,.06,c.wz,.07,.06,1.82,0,0,0,.95);piece('box',C.gold,I,c.wx,.06,c.wz+a*.88,1.82,.06,.07,0,0,0,.95);}}if(!gl)softFlush();}
 function alertVector(tx,tz){
@@ -937,7 +1000,7 @@ function updateAlerts(){
   $(id+'Arrow').style.transform='rotate('+a.angle+'deg)';
   $(id+'AlertLabel').textContent=label+' '+count+(Math.hypot(tx-S.x,tz-S.z)>4?' ・ '+Math.round(Math.hypot(tx-S.x,tz-S.z)/2)+'マス':'');
  }
- mark('enemy',e,e?.x,e?.z,e&&gangs.includes(e)?gangs.length:enemies.length,e?.type==='VILLAIN'?'⚠️ ヴィラン':e?.type==='GANG'?'🚓 ギャング':'⚠️ てき',32);
+ mark('enemy',e,e?.x,e?.z,e&&gangs.includes(e)?gangs.length:enemies.length,e?.type==='VILLAIN'?'⚠️ '+villainSpec(e).name:e?.type==='GANG'?'🚓 ギャング':'⚠️ てき',32);
  mark('fire',f,f?.wx,f?.wz,fires.length,'🔥 かじ',e?18:30);
 }
 const mini=$('mini').getContext('2d');function minimap(){mini.fillStyle='#132639';mini.fillRect(0,0,96,96);for(let c of grid){mini.fillStyle=c.b?.burn?'#ff7138':c.b?.type==='WATER'?'#4baac9':c.b&&passable(c)?'#377c4b':c.b?'#ffd15a':c.t===2?'#a9b7c8':c.t===3?'#b5b7b0':c.t===1?'#73ae73':'#705b49';mini.fillRect(c.x*96/N,c.z*96/N,96/N+.2,96/N+.2);}for(let e of [...enemies,...gangs]){mini.fillStyle=e.type==='VILLAIN'?'#caa3ff':e.type==='GANG'?'#e8a5ff':'#ff424a';mini.fillRect((e.x+H)*96/(2*H)-1,(e.z+H)*96/(2*H)-1,4,4);}if(!S.combined&&!S.cut){mini.fillStyle='#ffd45e';for(let u of team)if(S.special||u.m!==S.mode)mini.fillRect((u.x+H)*96/(2*H)-1,(u.z+H)*96/(2*H)-1,3,3);}mini.fillStyle='#48e4ff';mini.fillRect((S.x+H)*96/(2*H)-2,(S.z+H)*96/(2*H)-2,5,5);}
@@ -950,6 +1013,6 @@ function loop(now){let dt=Math.min(.05,Math.max(.001,(now-last)/1000));last=now;
 }requestAnimationFrame(loop);
 $('bootVersion').textContent='2026.12.15 r10 / '+(gl?'3D':'かるい ひょうじ');
 // Exposed state for local smoke tests; not required for play.
-window.__builder={S,grid,parts,selectHeli,toggleHero,heroAttack,heroTick,launchFestival,fireworksTick,get fireworks(){return fireworks},medicTick,isNight,festivalTick,trainTrack,difficulties,setDifficulty,difficulty,eventDelay,citizenPassable,landmarks,resumeAudio,resetInput,alertVector,updateAlerts,happinessTick,damageBuilding,ignite,scoreCity,airWater,combinedMove,swordTick,fireTick,ensureEmergencyStations,paintCell,paintSegment,assignRoute,routeTick,screenCell,resetCamera,neighbors,buildable,hurt,mode,place,startWave,sample,hit,mainAction,terrainWork,subAction,team,combine,saveGame,getSave,restore,update,render,cell,passable,get webgl(){return !!gl},get enemies(){return enemies},get gangs(){return gangs},crimeTick,routeChoice,get units(){return units},get cars(){return cars},defs};
+window.__builder={S,grid,parts,villainSpecs,villainCrime,selectHeli,toggleHero,heroAttack,heroTick,launchFestival,fireworksTick,get fireworks(){return fireworks},medicTick,isNight,festivalTick,trainTrack,difficulties,setDifficulty,difficulty,eventDelay,citizenPassable,landmarks,resumeAudio,resetInput,alertVector,updateAlerts,happinessTick,damageBuilding,ignite,scoreCity,airWater,combinedMove,swordTick,fireTick,ensureEmergencyStations,paintCell,paintSegment,assignRoute,routeTick,screenCell,resetCamera,neighbors,buildable,hurt,mode,place,startWave,sample,hit,mainAction,terrainWork,subAction,team,combine,saveGame,getSave,restore,update,render,cell,passable,get webgl(){return !!gl},get enemies(){return enemies},get gangs(){return gangs},crimeTick,routeChoice,get units(){return units},get cars(){return cars},defs};
 </script><script>if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(console.warn));}</script></body></html>
 
