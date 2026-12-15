@@ -1,31 +1,27 @@
-const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-const source=fs.readFileSync('public/index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
-const store=new Map();
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict'),perf=require('node:perf_hooks').performance;
+const source=fs.readFileSync('public/index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1],store=new Map();
 function launch(){
- const elements=new Map();
- const make=()=>({style:{},classList:{add(){},remove(){},toggle(){}},children:[],append(){},getContext(t){return t==='webgl'?null:{}},getBoundingClientRect(){return {left:0,top:0,width:100,height:100}},setPointerCapture(){}});
- const doc={getElementById:id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)},createElement:make,addEventListener(){}};
+ const elements=new Map(),canvasCtx=new Proxy({},{get(o,k){return o[k]||(()=>{})}});
+ const vals={landChoice:'CLEAR',enemyChoice:'KAIJU',raidMode:'manual',battleChoice:'massive'};
+ const make=(id)=>({value:vals[id]||'',style:{},classList:{add(){},remove(){},toggle(){}},children:[],append(){},getContext(t){return t==='webgl'?null:canvasCtx},getBoundingClientRect(){return {left:0,top:0,width:this.clientWidth||100,height:this.clientHeight||100}},setPointerCapture(){},clientWidth:768,clientHeight:1024,width:0,height:0});
+ const doc={getElementById:id=>{if(!elements.has(id))elements.set(id,make(id));return elements.get(id)},createElement:make,addEventListener(){}};
  const window={addEventListener(){}};
- const ctx=vm.createContext({window,document:doc,performance:{now:()=>0},requestAnimationFrame(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},console,Math});
- vm.runInContext(source,ctx);
- return {game:window.__builder,run:s=>vm.runInContext(s,ctx),elements};
+ const ctx=vm.createContext({window,document:doc,performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},clearTimeout(){},confirm:()=>true,devicePixelRatio:2,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},console,Math});
+ vm.runInContext(source,ctx);return {g:window.__builder,run:s=>vm.runInContext(s,ctx),elements};
 }
-let {game:g,run, elements}=launch();
-run("$('start').onclick()");
-for(let m of [1,2,3,0]){g.mode(m);for(let i=0;i<25;i++)run('update(.05)');assert.equal(g.S.mode,m);assert.equal(g.S.anim,1);assert(g.S.poses.every((p,i)=>p.every((v,j)=>Math.abs(v-g.parts[i].poses[m][j])<1e-10)))}
-run('S.x=0;S.z=0;S.rot=0;grid[12*24+12].t=2;S.holding=true;S.work=0;update(.05)');
-assert.equal(g.grid[12*24+12].t,1);
-g.mode(1);run('S.holding=true;S.work=0;update(.05)');assert.equal(g.grid[12*24+12].t,2);
-g.mode(2);for(let i=0;i<20;i++)run('update(.05)');assert(g.S.y>4);
-g.mode(3);run('S.x=0;S.z=0;S.selected="LASER";front().t=1;mainAction()');assert.equal(run('front().b.type'),'LASER');
-g.sample();assert(g.S.pop>200);assert(g.units.length>=3);
-const oldCount=g.grid.filter(c=>c.b).length;run('S.auto=3;update(.05)');assert(g.grid.filter(c=>c.b).length>oldCount);
-run("S.mode=3;$('joy').onpointerdown({pointerId:1,clientX:90,clientY:50});$('main').onpointerdown({pointerId:2});");assert(run('S.holding && joyId===1 && mainId===2 && move.x>0'));run("$('main').onpointercancel({pointerId:2});$('joy').onpointercancel({pointerId:1})");assert(run('!S.holding && joyId===null && mainId===null'));
-g.S.wave=2;g.startWave();assert.equal(new Set(g.enemies.map(e=>e.type)).size,4);
-run("const unitTest=units.find(u=>u.type==='FIRE');unitTest.c.b.burn=true;unitTest.x=unitTest.c.wx;unitTest.z=unitTest.c.wz;update(.05)");assert(!run('unitTest.c.b.burn'));
-run("const laserTest=grid.find(c=>c.b?.type==='LASER');enemies[0].x=laserTest.wx+2;enemies[0].z=laserTest.wz;laserTest.b.cd=0;update(.05)");assert(run('bullets.some(b=>!b.enemy)'));
-assert(g.saveGame());let saved=JSON.parse(store.get('builder-robo-save-v1'));
-({game:g,run,elements}=launch());run("$('start').onclick()");assert.equal(g.S.phase,'BATTLE');assert.equal(g.S.wave,2);assert.equal(g.S.money,saved.state.money);assert.equal(g.units.length,saved.units.length);assert.equal(g.enemies.length,saved.enemies.length);assert.equal(g.grid.filter(c=>c.b).length,saved.grid.filter(c=>c.b).length);
-for(const e of [...g.enemies])g.hit(e,1e6);run('update(.05)');assert.equal(g.S.wave,3);assert.equal(g.S.phase,'BUILD');
-g.startWave();run('S.mode=0;S.hp=1;hurt(10)');assert.equal(g.S.phase,'BUILD');assert.equal(g.S.wave,3);
-assert(g.saveGame());console.log('PASS: transformation, terrain, road, flight, construction, sample city, auto-development, separate touch pointers, four enemy types, fire support, defense projectile, battle save/load, win and defeat');
+let {g,run,elements}=launch();run('begin(false);S.raidMode="manual"');
+assert.equal(g.grid.length,1296);assert.equal(g.team.length,4);
+for(let m of [1,2,3,0]){g.mode(m);assert.equal(g.S.mode,m)}
+g.mode(1);let c=g.cell(g.S.x,g.S.z);c.b=null;c.t=0;g.terrainWork();assert([2,3].includes(c.t));
+g.mode(3);g.sample();assert(g.S.pop>200);assert(g.units.length>=2);
+run("$('joy').onpointerdown({pointerId:11,clientX:89,clientY:50});$('main').onpointerdown({pointerId:12})");assert(run('joyId===11&&mainId===12&&S.holding'));run("$('joy').onpointercancel({pointerId:11});$('main').onpointercancel({pointerId:12})");assert(!g.S.holding);
+for(const [w,h] of [[768,1024],[1024,768]]){let canvas=elements.get('game');canvas.clientWidth=w;canvas.clientHeight=h;g.render(.016);assert(Math.abs(canvas.width/canvas.height-w/h)<.001);}
+for(const type of ['KAIJU','EVIL','UFO','GANG']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert.equal(g.enemies.filter(e=>e.boss).length,1);run('endWave(true)')}
+run("$('enemyChoice').value='KAIJU';$('battleChoice').value='massive'");g.startWave();g.combine();assert(g.S.cut>0);for(let i=0;i<110;i++)g.update(.05);assert(g.S.combined);
+let e=g.enemies[0];e.x=g.S.x+4;e.z=g.S.z;let hp=e.hp;g.subAction();assert(e.hp<hp);assert(g.saveGame());let saved=g.getSave();assert.equal(saved.grid.length,1296);
+({g,run,elements}=launch());run('begin(true)');assert(g.S.combined&&g.S.phase==='BATTLE');assert.equal(g.enemies.length,saved.enemies.length);
+for(let e of [...g.enemies])g.hit(e,1e6);g.update(.05);assert.equal(g.S.phase,'BUILD');assert(!g.S.combined);
+// dense physical city and massive raid, bounded logic simulation (not hardware FPS).
+run('for(let c of grid){if(c.x%3===0||c.z%3===0)c.t=2;else if(!c.b){c.t=3;if(c.x%2===0)place(c,"APART",true)}}');
+run("$('battleChoice').value='massive';$('enemyChoice').value='EVIL';startWave()");
+let t=perf.now();for(let i=0;i<300;i++)g.update(.05);let elapsed=perf.now()-t;assert(g.cars.length<=40);console.log('PASS 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 4 types x16, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));

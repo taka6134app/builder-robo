@@ -1,5 +1,8 @@
 # へんけい建機ビルダーロボ
-独立した静的PWA。Cloudflare Pages: builder-robo / main / build command `node scripts/build.mjs` / output `dist`。
-端末内セーブは localStorage の builder-robo-save-v1。更新時も保存キーは維持する。
-ビルド時に配布ファイルのハッシュからService Workerキャッシュ名を自動更新。既存アプリの設定は不要。
-ローカル起動: `node scripts/build.mjs && python3 -m http.server 8000 --directory dist`。
+静的PWA（2026-12-15 正式公開版）。自分のCloudflareアカウントで独立して管理する。
+Cloudflare Pages: builder-robo / main / Framework: None / build command: 空欄 / output: public / root: repository root.
+Git連携で main 更新時に自動デプロイ。APIトークン不要。
+セーブキー: builder-robo-team-save-v1（既存の24×24保存データ移行を維持）。
+配布物の更新時は public/sw.js の CACHE を新しい固有名に変更する。セーブキーは変更しない。
+模擬環境テスト: node scripts/logic-test.cjs
+実機 WebGL 描画・端末性能・PWA インストールとオフラインは別途確認する。
