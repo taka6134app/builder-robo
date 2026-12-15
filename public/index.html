@@ -577,14 +577,18 @@ function villainSpec(e){return villainSpecs[(Math.abs(e.variant||0)|0)%villainSp
 const streetPaths=new WeakMap();
 function streetTravel(e,tx,tz,dt,speed){
  let d=Math.hypot(tx-e.x,tz-e.z);if(d<.12)return;
- let angle=Math.atan2(tx-e.x,tz-e.z),step=Math.min(d,speed*dt),nx=e.x+Math.sin(angle)*step,nz=e.z+Math.cos(angle)*step;
- if(passable(cell(nx,e.z))&&passable(cell(nx,nz))){e.rot=angle;e.x=nx;e.z=nz;return;}
  let target=cell(tx,tz),memo=streetPaths.get(e);
- if(!target)return;
- if(!memo||memo.target!==target||memo.path.some(c=>!passable(c))||memo.expires<S.time){
-  let path=findOrderPath(e,target,!passable(target));memo={target,path:path||[],expires:S.time+1.5};streetPaths.set(e,memo);
+ // Follow a chosen detour instead of repeatedly steering back into a wall.
+ if(memo&&memo.target===target&&memo.path.length&&memo.path.every(passable)&&memo.expires>S.time){
+  let c=memo.path[0];if(travel(e,c.wx,c.wz,dt,speed))memo.path.shift();return;
  }
- let c=memo.path[0];if(c){if(travel(e,c.wx,c.wz,dt,speed))memo.path.shift();}
+ let angle=Math.atan2(tx-e.x,tz-e.z),step=Math.min(d,speed*dt),nx=e.x+Math.sin(angle)*step,nz=e.z+Math.cos(angle)*step;
+ if(passable(cell(nx,e.z))&&passable(cell(nx,nz))){e.rot=angle;e.x=nx;e.z=nz;streetPaths.delete(e);return;}
+ if(!target)return;
+ let path=findOrderPath(e,target,!passable(target))||[];
+ if(path.length&&Math.hypot(path[0].wx-e.x,path[0].wz-e.z)<.2)path.shift();
+ memo={target,path,expires:S.time+4};streetPaths.set(e,memo);
+ let c=path[0];if(c&&travel(e,c.wx,c.wz,dt,speed))path.shift();
 }
 function policeDisable(u,e){u.hp=0;u.disabled=28;u.emergency=false;happinessChange(-1.2);burst(u.x,.65,u.z,C.orange,15);ring(u.x,.12,u.z,C.orange,1.1);toast('🚓 パトカーが やられた！ ヒーローの しゅつどうだ！');}
 function villainCrime(e,c){
@@ -621,7 +625,7 @@ function crimeTick(dt){
   happinessChange(-(villain?.040:.018)*dt);e.cd=Math.max(0,(e.cd||0)-dt);e.policeCd=Math.max(0,(e.policeCd||0)-dt);e.heroCd=Math.max(0,(e.heroCd||0)-dt);
   let hd=Math.hypot(e.x-S.x,e.z-S.z);
   if(villain&&S.special==='hero'&&hd<4&&!e.flee){
-   if(hd<1.5){if((e.heroCd||0)<=0){e.heroCd=1.45;heroDamage(v.attack);specialFX('slash',e.x,.65,e.z,v.color,.45,{rot:e.rot});}continue;}
+   if(hd<1.5){if((e.heroCd||0)<=0){e.heroCd=1.45;heroDamage(v.attack);specialFX('slash',e.x,.65,e.z,v.color,.45,{rot:e.rot});if(v.action==='surge'||v.action==='freeze')blast(e.x,.8,e.z,S.x,.85,S.z,v.color,.45);else ring(e.x,.12,e.z,v.color,v.action==='smash'?1.15:.7);burst(e.x,.7,e.z,v.color,9);}continue;}
    streetTravel(e,S.x,S.z,dt,speed);continue;
   }
   if(villain){
