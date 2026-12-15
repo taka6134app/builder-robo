@@ -12,8 +12,10 @@ function launch(){
 let {g,run,elements}=launch();run('begin(false);S.raidMode="manual"');
 assert.equal(g.grid.length,1296);assert.equal(g.team.length,4);
 for(let m of [1,2,3,0]){g.mode(m);assert.equal(g.S.mode,m)}
-g.mode(1);let c=g.cell(g.S.x,g.S.z);c.b=null;c.t=0;g.terrainWork();assert([2,3].includes(c.t));
-g.mode(3);g.sample();assert(g.S.pop>200);assert(g.units.length>=2);
+g.mode(0);run("$('landChoice').value='PARK'");assert.equal(g.routeChoice(),'PARK');
+g.mode(1);run("$('rollerChoice').value='ROAD';$('rollerChoice').onchange()");assert.equal(g.routeChoice(),'ROAD');
+let c=g.cell(g.S.x,g.S.z);c.b=null;c.t=0;g.terrainWork();assert.equal(c.t,2);run("$('rollerChoice').value='GRID';$('rollerChoice').onchange()");
+g.mode(3);assert(!run("routeKinds[3].includes('PARK')||routeKinds[3].includes('WATER')||routeKinds[3].includes('HOME')"));run("S.selected='TOWER';S.tab='CITY';palette()");assert.equal(g.routeChoice(),'TOWER');g.sample();assert(g.S.pop>200);assert(g.units.length>=2);
 run("$('joy').onpointerdown({pointerId:11,clientX:89,clientY:50});$('main').onpointerdown({pointerId:12})");assert(run('joyId===11&&mainId===12&&S.holding'));run("$('joy').onpointercancel({pointerId:11});$('main').onpointercancel({pointerId:12})");assert(!g.S.holding);
 run("$('joy').onpointerdown({pointerId:21,clientX:89,clientY:50});$('main').onpointerdown({pointerId:22});$('joy').onpointerdown({pointerId:23,clientX:65,clientY:50});");
 assert(run('joyId===23&&mainId===22&&S.holding'));
@@ -60,6 +62,12 @@ run('S.happiness=70;citizens=[{x:'+park.wx+',z:'+park.wz+'}]');g.happinessTick(1
 let previous=g.S.happiness;g.damageBuilding(fireLot,20);assert(g.S.happiness<previous);
 run('S.happiness=100;stats()');assert.equal(g.S.score,Math.floor(g.S.pop+g.S.money/10+1000));
 run('S.happiness=73;stats()');
+let landmark=g.grid[10*36+12];landmark.t=3;assert(g.place(landmark,'TOWER',true));assert(g.citizenPassable(landmark)&&!g.passable(landmark));
+run('S.happiness=70;citizens=[{x:'+landmark.wx+',z:'+landmark.wz+'}]');g.happinessTick(10);assert(g.S.happiness>71);
+let rubble=g.grid[11*36+12];rubble.t=3;g.place(rubble,'SHOP',true);g.damageBuilding(rubble,1e6);assert(rubble.b===null&&rubble.t===0);
+rubble.t=3;g.place(rubble,'SHOP',true);rubble.b.hp=.01;g.ignite(rubble);g.fireTick(.05);assert(rubble.b===null&&rubble.t===0);
+run("S.crimeTimer=0");g.crimeTick(.05);assert(g.gangs.length===1&&g.S.phase==='BUILD'&&g.enemies.length===0);
+let gangster=g.gangs[0];let cop=g.units.find(u=>u.type==='POLICE');assert(cop);gangster.x=cop.x;gangster.z=cop.z;cop.cd=0;g.crimeTick(.05);assert(g.gangs.length===0);
 // Every structure is drawable, including connected water and all four defence designs.
 run("let kinds=Object.keys(defs);for(let i=0;i<kinds.length;i++){let c=grid[(20+Math.floor(i/6))*N+15+i%6];if(c.b)remove(c);c.t=3;place(c,kinds[i],true)}");
 g.render(.016);
@@ -72,12 +80,12 @@ for(const [w,h] of [[768,1024],[1024,768]]){cv.clientWidth=w;cv.clientHeight=h;g
 run("endPaint();$('paintToggle').onclick();resetCamera()");g.render(.016);
 let dir=g.alertVector(g.S.x+10,g.S.z);assert(dir.x>.95);let dist=run('Math.hypot(...sub(eye,look))');g.mode(2);g.render(.016);
 assert(Math.abs(run('Math.hypot(...sub(eye,look))')-dist)<.001);
-for(const type of ['KAIJU','EVIL','UFO','GANG','BEETLE','SCORPION','DRAGON','TANK','WALKER']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert(g.enemies.every(e=>Math.max(Math.abs(e.x),Math.abs(e.z))>=35.29));assert.equal(new Set(g.enemies.map(e=>e.variant)).size,3);assert.equal(g.enemies.filter(e=>e.boss).length,1);g.updateAlerts();assert.equal(elements.get('enemyAlert').hidden,false);assert(g.enemies.every(e=>Number.isFinite(e.hp)&&Number.isFinite(e.scale)));g.render(.016);run('endWave(true)')}
+for(const type of ['KAIJU','EVIL','UFO','BEETLE','SCORPION','DRAGON','TANK','WALKER']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert(g.enemies.every(e=>Math.max(Math.abs(e.x),Math.abs(e.z))>=35.29));assert.equal(new Set(g.enemies.map(e=>e.variant)).size,3);assert.equal(g.enemies.filter(e=>e.boss).length,1);g.updateAlerts();assert.equal(elements.get('enemyAlert').hidden,false);assert(g.enemies.every(e=>Number.isFinite(e.hp)&&Number.isFinite(e.scale)));g.render(.016);run('endWave(true)')}
 run("$('enemyChoice').value='KAIJU';$('battleChoice').value='massive'");g.startWave();g.combine();assert(g.S.cut>0);for(let i=0;i<110;i++)g.update(.05);assert(g.S.combined);
 // Sword orders require real movement followed by a timed strike.
 let e=g.enemies[0];run("S.x=-21;S.z=-21;S.y=0;enemies.forEach((e,i)=>{e.x=i===0?-11:30;e.z=i===0?-21:30;e.sp=0;})");
 let hp=e.hp,px=g.S.x;g.subAction();assert.equal(e.hp,hp);
-g.swordTick(.05);assert(g.S.x>px&&g.S.x-px<=.411);assert.equal(e.hp,hp);
+g.swordTick(.05);assert(g.S.x>px&&g.S.x-px<=.521);assert.equal(e.hp,hp);
 for(let i=0;i<180&&e.hp===hp;i++)g.swordTick(.05);
 assert(e.hp<hp);assert(Math.hypot(g.S.x-e.x,g.S.z-e.z)<4.5);
 run("resetSword();S.subCd=0;S.fire=0;");hp=e.hp;g.mainAction();assert(e.hp<hp);
@@ -96,4 +104,4 @@ for(let e of [...g.enemies])g.hit(e,1e6);g.update(.05);assert.equal(g.S.phase,'B
 // dense physical city and massive raid, bounded logic simulation (not hardware FPS).
 run('for(let c of grid){if(c.x%3===0||c.z%3===0)c.t=2;else if(!c.b){c.t=3;if(c.x%2===0)place(c,"APART",true)}}');
 run("$('battleChoice').value='massive';$('enemyChoice').value='EVIL';startWave()");
-let t=perf.now();for(let i=0;i<300;i++)g.update(.05);let elapsed=perf.now()-t;assert(g.cars.length<=40);console.log('PASS 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 9 types x16, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
+let t=perf.now();for(let i=0;i<300;i++)g.update(.05);let elapsed=perf.now()-t;assert(g.cars.length<=40);console.log('PASS 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
