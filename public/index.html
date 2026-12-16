@@ -568,7 +568,7 @@ function specialUI(){
  $('heroBtn').textContent=S.special==='hero'?(S.heroOrigin==='bike'?'🏍️ バイクにもどる':'🚁 ヘリにもどる'):'🦸 へんしん！';
  if(!S.special)return;
  $('palette').hidden=true;$('zoneMenu').hidden=true;$('combine').hidden=true;$('paintTools').hidden=true;
- $('modeName').textContent=S.special==='hero'?(S.heroOrigin==='bike'?'⚡ ライジングライダー':'🦸 シティガーディアン')+' HP '+Math.ceil(S.heroHP):S.special==='bike'?'🏍️ バイク パトロール':'🚁 パトロールヘリ';
+ $('modeName').textContent=S.special==='hero'?(S.heroOrigin==='bike'?'⚡ ライジングライダー':'🦸 シティガーディアン')+' HP '+Math.ceil(S.heroHP)+(streetArt.state==='ready'?' · 3D':streetArt.state==='loading'?' · よみこみ中':' · かんい表示'):S.special==='bike'?'🏍️ バイク パトロール':'🚁 パトロールヘリ';
  $('main').innerHTML=S.special==='hero'?'<b>👊</b>パンチ':'<b>🦸</b>へんしん';
  $('sub').innerHTML=S.special==='hero'?(S.heroOrigin==='bike'?'<b>🦶</b>ライダーキック':'<b>✨</b>ひっさつ'):'<b>💨</b>ダッシュ';
  let e=nearestStreet(S.x,S.z);$('hint').textContent=S.special==='hero'?(e?(e.type==='VILLAIN'?villainSpec(e).name:'ギャング')+' HP '+Math.max(0,Math.ceil(e.hp))+'/'+e.max:'じけん かいけつ！ のりものに もどろう！'):'じけんに ちかづくと ヒーローに へんしんできるよ！';
@@ -1077,10 +1077,10 @@ function streetBoneMatrices(asset,clip,time,loop=false){
 function setupStreetArt(asset){
  if(!gl)return false;
  let p=gl.createProgram();
- gl.attachShader(p,shader(gl.VERTEX_SHADER,`attribute vec3 aPosition,aNormal;attribute vec4 aColor,aJoints,aWeights;uniform mat4 uVP,uModel,uBones[16];varying vec3 vN,vP,vRest;varying vec4 vColor;void main(){
+ gl.attachShader(p,shader(gl.VERTEX_SHADER,`attribute vec3 aPosition,aNormal;attribute vec4 aColor,aJoints,aWeights;uniform mat4 uVP,uModel,uBones[16];varying mediump vec3 vN,vP,vRest;varying mediump vec4 vColor;void main(){
  mat4 skin=uBones[int(aJoints.x)]*aWeights.x+uBones[int(aJoints.y)]*aWeights.y+uBones[int(aJoints.z)]*aWeights.z+uBones[int(aJoints.w)]*aWeights.w;
  vec4 p=uModel*skin*vec4(aPosition,1.);vP=p.xyz;vRest=aPosition;vColor=aColor;vN=normalize(mat3(uModel)*mat3(skin)*aNormal);gl_Position=uVP*p;}`));
- gl.attachShader(p,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform vec3 uEye;uniform float uNight,uStyle,uHit;varying vec3 vN,vP,vRest;varying vec4 vColor;void main(){
+ gl.attachShader(p,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform vec3 uEye;uniform float uNight,uStyle,uHit;varying mediump vec3 vN,vP,vRest;varying mediump vec4 vColor;void main(){
  vec3 n=normalize(vN),v=normalize(uEye-vP),sun=normalize(vec3(-.6,1.,.65));float l=max(0.,dot(n,sun)),rim=pow(1.-max(0.,dot(n,v)),3.);vec3 base=vColor.rgb;
  float x=abs(vRest.x),y=vRest.y,z=vRest.z;
  // Fine mask and lens detail in the continuous surface material, not floating blocks.
@@ -1112,7 +1112,7 @@ function drawStreetArt(e,hero){
  for(let a of model.attributes)if(l[a.name]>=0)gl.disableVertexAttribArray(l[a.name]);
  gl.useProgram(program);lastGeo=null;return true;
 }
-if(gl&&typeof fetch==='function')fetch('./assets/street-heroes.gltf').then(r=>{if(!r.ok)throw Error('Street model load failed');return r.json();}).then(j=>{if(gl)setupStreetArt(decodeStreetAsset(j));}).catch(e=>{streetArt.state='fallback';console.warn('Street character art fallback',e);});
+if(!gl)streetArt.state='fallback';else if(typeof fetch==='function')fetch('./assets/street-heroes.gltf').then(r=>{if(!r.ok)throw Error('Street model load failed');return r.json();}).then(j=>{if(gl)setupStreetArt(decodeStreetAsset(j));}).catch(e=>{streetArt.state='fallback';console.warn('Street character art fallback',e);});
 function humanModel(e,hero=true){
  if(drawStreetArt(e,hero))return;
  const v=hero?0:Math.abs(e.variant||0)%5,bulk=hero?1:[1.04,.78,1.36,.94,.88][v],tall=hero?1.12:[1.05,1.08,1.26,1.12,1.10][v];
