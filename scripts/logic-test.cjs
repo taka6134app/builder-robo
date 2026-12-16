@@ -6,7 +6,8 @@ function launch(){
  const make=(id)=>({value:vals[id]||'',style:{},classList:{add(){},remove(){},toggle(){}},children:[],append(){},getContext(t){return t==='webgl'?null:canvasCtx},getBoundingClientRect(){return {left:0,top:0,width:this.clientWidth||100,height:this.clientHeight||100}},setPointerCapture(){},clientWidth:768,clientHeight:1024,width:0,height:0});
  const doc={getElementById:id=>{if(!elements.has(id))elements.set(id,make(id));return elements.get(id)},createElement:make,addEventListener(){}};
  const window={addEventListener(){}};
- const ctx=vm.createContext({window,document:doc,performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},clearTimeout(){},confirm:()=>true,devicePixelRatio:2,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},console,Math});
+ const decode64=s=>{const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',out=[];for(let i=0;i<s.length;i+=4){let a=alphabet.indexOf(s[i]),b=alphabet.indexOf(s[i+1]),c=alphabet.indexOf(s[i+2]),d=alphabet.indexOf(s[i+3]);out.push(String.fromCharCode(a<<2|b>>4));if(c>=0)out.push(String.fromCharCode((b&15)<<4|c>>2));if(d>=0)out.push(String.fromCharCode((c&3)<<6|d));}return out.join('');};
+ const ctx=vm.createContext({window,document:doc,atob:decode64,performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},clearTimeout(){},confirm:()=>true,devicePixelRatio:2,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},console,Math});
  vm.runInContext(source,ctx);return {g:window.__builder,run:s=>vm.runInContext(s,ctx),elements};
 }
 let {g,run,elements}=launch();run('begin(false);S.raidMode="manual"');
@@ -174,4 +175,21 @@ g.render(.016);
 run("S.combined=false;S.phase='BUILD';S.special='hero';S.heroOrigin='bike';heroPoseAt=S.time;heroPosePower=true;humanModel(S,true);S.heroOrigin='heli';humanModel(S,true);for(let i=0;i<5;i++)humanModel({x:i,z:0,y:0,rot:0,variant:i,attackAt:S.time},false);");
 g.render(.016);
 run("S.special=null;S.phase='BATTLE';enemies=[{type:'EVIL',x:2,y:0,z:2,rot:0,hp:100,max:100,scale:1,variant:0,attackAt:S.time},{type:'DRAGON',x:4,y:4,z:2,rot:0,hp:100,max:100,scale:1,variant:1,attackAt:S.time}]");g.render(.016);
-console.log('PASS dedicated combat meshes and attack poses, 2x2 facilities and shared HP/save/destruction, slower pedestrians, bike hero, 10 landmarks, civilian models, mutually exclusive raids, five villain models, police defeat/recovery, building destruction, major theft, fireworks, street hero, day/night, train, festival, hospital, denser pedestrians, ambulance repair, stronger sword, four difficulty profiles, difficulty migration and persistence, reduced happiness loss, peaceful recovery, 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
+
+const assetText=fs.readFileSync('public/assets/street-heroes.gltf','utf8');
+const asset=run('decodeStreetAsset('+assetText+')');
+assert.equal(asset.meshes.length,7);assert.equal(asset.joints.length,16);assert.equal(Object.keys(asset.clips).length,5);
+for(let m of asset.meshes){
+ let n=m.position.length/3;assert(n>4000&&n<10000);assert.equal(m.normal.length,n*3);assert.equal(m.weight.length,n*4);assert.equal(m.color.length,n*4);
+ assert(m.indices.every(i=>i<n));assert(m.position.every(Number.isFinite));assert(m.normal.every(Number.isFinite));assert(m.joint.every(i=>i<16));
+ for(let i=0;i<m.weight.length;i+=4)assert(Math.abs(m.weight[i]+m.weight[i+1]+m.weight[i+2]+m.weight[i+3]-1)<.0001);
+}
+const rest=g.streetBoneMatrices(asset,'punch',0,false);
+for(let i=0;i<rest.length;i++)assert(Math.abs(rest[i]-([0,5,10,15].includes(i%16)?1:0))<.0001);
+const punch=g.streetBoneMatrices(asset,'punch',.26,false),kick=g.streetBoneMatrices(asset,'kick',.33,false);
+assert(punch.some((x,i)=>Math.abs(x-rest[i])>.1));assert(kick.some((x,i)=>Math.abs(x-punch[i])>.1));assert(kick.every(Number.isFinite));
+run("window.mockDraws=0;gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,ELEMENT_ARRAY_BUFFER:6,STATIC_DRAW:7,FLOAT:8,UNSIGNED_BYTE:9,UNSIGNED_SHORT:10,TRIANGLES:11,createProgram:()=>({}),createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>true,attachShader(){},linkProgram(){},getProgramParameter:()=>true,getAttribLocation:(p,k)=>['aPosition','aNormal','aColor','aJoints','aWeights'].indexOf(k),getUniformLocation:(p,k)=>k,createBuffer:()=>({}),bindBuffer(){},bufferData(){},useProgram(){},uniformMatrix4fv(){},uniform3fv(){},uniform1f(){},vertexAttribPointer(){},enableVertexAttribArray(){},disableVertexAttribArray(){},drawElements(){window.mockDraws++;}}");
+assert(run('setupStreetArt(decodeStreetAsset('+assetText+'))'));
+run("S.special='hero';S.heroOrigin='heli';humanModel(S,true);S.heroOrigin='bike';humanModel(S,true);for(let i=0;i<5;i++)humanModel({x:i,y:0,z:0,variant:i,rot:0},false)");
+assert.equal(run('window.mockDraws'),7);run("gl=null;streetArt.state='fallback';S.special=null");
+console.log('PASS glTF seven meshes, skin weights, bind pose, motion clips and mocked WebGL draw paths, dedicated combat meshes and attack poses, 2x2 facilities and shared HP/save/destruction, slower pedestrians, bike hero, 10 landmarks, civilian models, mutually exclusive raids, five villain models, police defeat/recovery, building destruction, major theft, fireworks, street hero, day/night, train, festival, hospital, denser pedestrians, ambulance repair, stronger sword, four difficulty profiles, difficulty migration and persistence, reduced happiness loss, peaceful recovery, 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
