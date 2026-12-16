@@ -93,7 +93,16 @@ for(const [w,h] of [[768,1024],[1024,768]]){cv.clientWidth=w;cv.clientHeight=h;g
 run("endPaint();$('freePlace').onclick();resetCamera()");g.render(.016);
 let dir=g.alertVector(g.S.x+10,g.S.z);assert(dir.x>.95);let dist=run('Math.hypot(...sub(eye,look))');g.mode(2);g.render(.016);
 assert(Math.abs(run('Math.hypot(...sub(eye,look))')-dist)<.001);
-for(const type of ['KAIJU','EVIL','UFO','BEETLE','SCORPION','DRAGON','TANK','WALKER']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert(g.enemies.every(e=>Math.max(Math.abs(e.x),Math.abs(e.z))>=35.29));assert.equal(new Set(g.enemies.map(e=>e.variant)).size,3);assert.equal(g.enemies.filter(e=>e.boss).length,1);g.updateAlerts();assert.equal(elements.get('enemyAlert').hidden,false);assert(g.enemies.every(e=>Number.isFinite(e.hp)&&Number.isFinite(e.scale)));g.render(.016);run('endWave(true)')}
+for(const type of ['KAIJU','EVIL','UFO','BEETLE','SCORPION','DRAGON','TANK','WALKER']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert(g.enemies.every(e=>Math.max(Math.abs(e.x),Math.abs(e.z))>=35.29));assert.equal(new Set(g.enemies.map(e=>e.variant)).size,3);assert.equal(g.enemies.filter(e=>e.boss).length,1);g.updateAlerts();
+ assert.equal(elements.get('arrival').hidden,false);
+ assert(elements.get('arrivalFace').style.backgroundPosition);
+ assert(elements.get('arrivalArrow').style.transform.includes('rotate'));
+ run('S.time+=2.7');
+ g.updateAlerts();
+ assert.equal(elements.get('arrival').hidden,true);
+ assert.equal(elements.get('enemyAlert').hidden,false);
+ assert(elements.get('enemyFace').style.backgroundPosition);
+ assert(g.enemies.every(e=>Number.isFinite(e.hp)&&Number.isFinite(e.scale)));g.render(.016);run('endWave(true)')}
 run("$('enemyChoice').value='KAIJU';$('battleChoice').value='massive'");g.startWave();g.combine();assert(g.S.cut>0);for(let i=0;i<110;i++)g.update(.05);assert(g.S.combined);
 // Sword orders require real movement followed by a timed strike.
 let e=g.enemies[0];run("S.x=-21;S.z=-21;S.y=0;enemies.forEach((e,i)=>{e.x=i===0?-11:30;e.z=i===0?-21:30;e.sp=0;})");
@@ -127,7 +136,9 @@ run("S.happiness=60;S.ambulanceTimer=29.99");g.festivalTick(.1);assert(g.S.happi
 
 // Manual fireworks launch immediately, draw the burst, and do not award money or happiness.
 run("festivalLeft=0;fireworks.length=0;S.phase='BUILD';S.special=null;S.dayClock=40;S.happiness=70");
-assert(g.launchFestival(true));assert(g.isNight());g.fireworksTick(.05);assert(g.fireworks.length>0);
+assert(g.launchFestival(true));
+run('S.x+=2');g.render(.016);assert.equal(run('look[0]'),g.S.x);run('S.x-=2');
+assert(g.isNight());g.fireworksTick(.05);assert(g.fireworks.length>0);
 g.fireworksTick(1);assert(g.fireworks.some(f=>f.age>.8));g.render(.016);assert.equal(g.S.happiness,70);
 for(let i=0;i<440;i++)g.fireworksTick(.05);assert.equal(g.fireworks.length,0);
 // Helicopter is independent of all four construction machines; street hero can engage a villain.
