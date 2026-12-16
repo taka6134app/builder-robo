@@ -607,7 +607,7 @@ const villainSpecs=[
 function villainSpec(e){return villainSpecs[(Math.abs(e.variant||0)|0)%villainSpecs.length];}
 const streetPaths=new WeakMap();
 function streetTravel(e,tx,tz,dt,speed){
- let d=Math.hypot(tx-e.x,tz-e.z);if(d<.12)return;
+ e.streetWalking=true;let d=Math.hypot(tx-e.x,tz-e.z);if(d<.12)return;
  let target=cell(tx,tz),memo=streetPaths.get(e);
  // Follow a chosen detour instead of repeatedly steering back into a wall.
  if(memo&&memo.target===target&&memo.path.length&&memo.path.every(passable)&&memo.expires>S.time){
@@ -652,7 +652,7 @@ function crimeTick(dt){
   }
  }
  for(let e of [...gangs]){
-  let villain=e.type==='VILLAIN',v=villain?villainSpec(e):null,speed=villain?v.speed:1.15;
+  e.streetWalking=false;let villain=e.type==='VILLAIN',v=villain?villainSpec(e):null,speed=villain?v.speed:1.15;
   happinessChange(-(villain?.040:.018)*dt);e.cd=Math.max(0,(e.cd||0)-dt);e.policeCd=Math.max(0,(e.policeCd||0)-dt);e.heroCd=Math.max(0,(e.heroCd||0)-dt);
   let hd=Math.hypot(e.x-S.x,e.z-S.z);
   if(villain&&S.special==='hero'&&hd<4&&!e.flee){
@@ -1084,7 +1084,7 @@ function setupStreetArt(asset){
  vec3 n=normalize(vN),v=normalize(uEye-vP),sun=normalize(vec3(-.6,1.,.65));float l=max(0.,dot(n,sun)),rim=pow(1.-max(0.,dot(n,v)),3.);vec3 base=vColor.rgb;
  float x=abs(vRest.x),y=vRest.y,z=vRest.z;
  // Fine mask and lens detail in the continuous surface material, not floating blocks.
- if(y>1.30&&y<1.43&&z>.075){float lens=pow((x-.047)/.034,2.)+pow((y-1.376+.17*(x-.047))/.019,2.);if(lens<1.65)base=vec3(.035,.055,.075);if(lens<.89){vec3 eyeCol=uStyle<.5?vec3(.87,.96,1.):uStyle<1.5?vec3(.48,1.,.72):uStyle<2.5?vec3(1.,.46,.16):uStyle<3.5?vec3(.71,.52,1.):uStyle<4.5?vec3(1.,.72,.30):uStyle<5.5?vec3(.58,.92,1.):vec3(1.,.88,.26);base=eyeCol;}}
+ if(y>1.30&&y<1.43&&z>.075){vec2 lensUV=vec2((x-.047)/.034,(y-1.376+.17*(x-.047))/.019);float lens=dot(lensUV,lensUV);if(lens<1.65)base=vec3(.035,.055,.075);if(lens<.89){vec3 eyeCol=uStyle<.5?vec3(.87,.96,1.):uStyle<1.5?vec3(.48,1.,.72):uStyle<2.5?vec3(1.,.46,.16):uStyle<3.5?vec3(.71,.52,1.):uStyle<4.5?vec3(1.,.72,.30):uStyle<5.5?vec3(.58,.92,1.):vec3(1.,.88,.26);base=eyeCol;}}
  vec3 c=base*(.36+.68*l)+vec3(.10,.13,.17)*pow(max(0.,dot(n,normalize(v+sun))),24.)+base*rim*.21;
  c*=mix(vec3(1.),vec3(.36,.43,.59),uNight);c=mix(c,vec3(1.,.85,.61),uHit*.46);gl_FragColor=vec4(c,1.);}`));
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
@@ -1098,7 +1098,7 @@ function streetAnimation(e,hero){
  let age=S.time-(hero?heroPoseAt:(e.attackAt??-100)),hit=S.time-(e.hitAt??-100);
  if(hit>=0&&hit<.28)return ['hurt',hit,false];
  if(age>=0&&age<(hero&&heroPosePower&&S.heroOrigin==='bike'?.66:.52))return [hero&&heroPosePower&&S.heroOrigin==='bike'?'kick':'punch',age,false];
- if(hero?S.walking:!e.flee||e.sp>0)return ['walk',S.time*(hero?1.0:.68)+(hero?0:e.x*.1),true];
+ if(hero?S.walking:!!e.streetWalking)return ['walk',S.time*(hero?1.0:.68)+(hero?0:e.x*.1),true];
  return ['idle',S.time,true];
 }
 function drawStreetArt(e,hero){
