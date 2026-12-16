@@ -1,4 +1,4 @@
-const CACHE='builder-robo-skinned-v17';
+const CACHE='builder-robo-skinned-v18';
 const ROOT=new URL('./',self.registration.scope).href;
 const ASSETS=['manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','assets/street-heroes.gltf'].map(p=>new URL(p,ROOT).href);
 // Pages canonicalizes /index.html to /. Safari rejects redirect-marked
