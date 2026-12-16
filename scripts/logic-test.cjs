@@ -74,14 +74,14 @@ run('S.happiness=70;citizens=[{x:'+park.wx+',z:'+park.wz+'}]');g.happinessTick(1
 let previous=g.S.happiness;g.damageBuilding(fireLot,20);assert(g.S.happiness<previous);
 run('S.happiness=100;stats()');assert.equal(g.S.score,Math.floor(g.S.pop+g.S.money/10+1000));
 run('S.happiness=73;stats()');
-let landmark=g.grid[10*36+12];landmark.t=3;assert(g.place(landmark,'TOWER',true));assert(g.citizenPassable(landmark)&&!g.passable(landmark));
-run('S.happiness=70;citizens=[{x:'+landmark.wx+',z:'+landmark.wz+'}]');g.happinessTick(10);assert(g.S.happiness>71);
-let rubble=g.grid[11*36+12];rubble.t=3;g.place(rubble,'SHOP',true);g.damageBuilding(rubble,1e6);assert(rubble.b===null&&rubble.t===0);
+let landmark=g.grid[10*36+12];for(let q of g.lotCells(landmark,'TOWER'))q.t=3;assert(g.place(landmark,'TOWER',true));assert(!g.citizenPassable(landmark)&&!g.passable(landmark));
+run('S.happiness=70;citizens=[{x:'+(landmark.wx-2)+',z:'+landmark.wz+'}]');g.happinessTick(10);assert(g.S.happiness>71);
+let rubble=g.grid[11*36+10];rubble.t=3;g.place(rubble,'SHOP',true);g.damageBuilding(rubble,1e6);assert(rubble.b===null&&rubble.t===0);
 rubble.t=3;g.place(rubble,'SHOP',true);rubble.b.hp=.01;g.ignite(rubble);g.fireTick(.05);assert(rubble.b===null&&rubble.t===0);
 run("S.crimeTimer=0");g.crimeTick(.05);assert(g.gangs.length===1&&g.S.phase==='BUILD'&&g.enemies.length===0);
 let gangster=g.gangs[0];gangster.type='GANG';gangster.hp=25;let cop=g.units.find(u=>u.type==='POLICE');assert(cop);gangster.x=cop.x;gangster.z=cop.z;cop.cd=0;g.crimeTick(.05);assert(g.gangs.length===0);
 // Every structure is drawable, including connected water and all four defence designs.
-run("let kinds=Object.keys(defs);for(let i=0;i<kinds.length;i++){let c=grid[(20+Math.floor(i/6))*N+15+i%6];if(c.b)remove(c);c.t=3;place(c,kinds[i],true)}");
+run("let kinds=Object.keys(defs);for(let i=0;i<kinds.length;i++){let c=grid[(22+Math.floor(i/8)*3)*N+5+(i%8)*3];for(let q of lotCells(c,kinds[i])){if(q.b)remove(q);q.t=3;}if(place(c,kinds[i],true))building(c)}");
 g.render(.016);
 g.ignite(fireLot);g.updateAlerts();assert.equal(elements.get('fireAlert').hidden,false);assert.equal(elements.get('enemyAlert').hidden,true);g.airWater(fireLot.wx,4.3,fireLot.wz);g.updateAlerts();assert.equal(elements.get('fireAlert').hidden,true);
 run("endPaint();$('paintToggle').onclick()");assert(run('paintMode'));
@@ -121,8 +121,8 @@ let hospital=g.grid[6*36+8];hospital.b=null;hospital.t=3;assert(g.place(hospital
 for(let i=10;i<20;i++){let c=g.grid[6*36+i];c.t=2;c.b=null;}assert(g.trainTrack());
 run("S.dayClock=134;S.festivalTimer=999;S.trainClock=0");g.festivalTick(2);assert(g.isNight());
 run("S.dayClock=239");g.festivalTick(2);assert(!g.isNight());
-let fest=g.grid[7*36+8];fest.b=null;fest.t=3;assert(g.place(fest,'AMUSE',true));run("S.happiness=90;S.festivalTimer=.01");let happinessBefore=g.S.happiness;g.festivalTick(.1);assert(g.S.happiness>happinessBefore);
-run("S.happiness=60;S.ambulanceTimer=29.99");g.festivalTick(.1);assert(g.S.happiness>60);let ambulance=g.units.find(u=>u.type==='MEDIC');let damaged=g.grid[7*36+9];damaged.b=null;damaged.t=3;g.place(damaged,'APART',true);damaged.b.hp=30;ambulance.x=damaged.wx;ambulance.z=damaged.wz;ambulance.cd=0;g.medicTick(.1);assert(damaged.b.hp>30);
+let fest=g.grid[7*36+8];run("for(let q of lotCells(grid[7*N+8],'AMUSE')){if(q.b)remove(q);q.t=3;}");assert(g.place(fest,'AMUSE',true));run("S.happiness=90;S.festivalTimer=.01");let happinessBefore=g.S.happiness;g.festivalTick(.1);assert(g.S.happiness>happinessBefore);
+run("S.happiness=60;S.ambulanceTimer=29.99");g.festivalTick(.1);assert(g.S.happiness>60);let ambulance=g.units.find(u=>u.type==='MEDIC');let damaged=g.grid[9*36+9];damaged.b=null;damaged.t=3;g.place(damaged,'APART',true);damaged.b.hp=30;ambulance.x=damaged.wx;ambulance.z=damaged.wz;ambulance.cd=0;g.medicTick(.1);assert(damaged.b.hp>30);
 
 // Manual fireworks launch immediately, draw the burst, and do not award money or happiness.
 run("festivalLeft=0;fireworks.length=0;S.phase='BUILD';S.special=null;S.dayClock=40;S.happiness=70");
@@ -153,8 +153,15 @@ assert.equal(g.startWave(true),false);assert.equal(g.startWave(false),false);ass
 assert(g.selectBike());assert.equal(g.S.special,'bike');g.render(.016);assert(g.toggleHero());assert.equal(g.S.special,'hero');assert.equal(g.S.heroOrigin,'bike');g.render(.016);
 for(let j=0;j<3&&g.gangs.length;j++){run('S.fire=0;S.subCd=0');assert(g.heroAttack(true));for(let i=0;i<40;i++)g.heroTick(.05,0,0);}
 assert.equal(g.gangs.length,0);assert(g.toggleHero());assert.equal(g.S.special,'bike');assert(g.saveGame());assert.equal(g.getSave().s.special,'bike');assert(g.getSave().bike);assert(g.selectBike());assert.equal(g.S.special,null);
-run("S.mode=3;tab('FUN');S.money=99999");for(let [i,k] of ['SCHOOL','LIBRARY','CAFE','CINEMA','MALL','ZOO','POOL','GYM','BAKERY','TEMPLE','HOSPITAL','STATION'].entries()){let c=g.grid[(17+Math.floor(i/6))*36+12+i%6];c.b=null;c.t=3;assert(g.place(c,k,true));assert(run("routeKinds[3].includes('"+k+"')"));}
+run("S.mode=3;tab('FUN');S.money=99999");for(let [i,k] of ['SCHOOL','LIBRARY','CAFE','CINEMA','MALL','ZOO','POOL','GYM','BAKERY','TEMPLE','HOSPITAL','STATION'].entries()){let c=g.grid[(17+Math.floor(i/6)*3)*36+3+(i%6)*3];run("for(let q of lotCells(grid["+g.grid.indexOf(c)+"],'"+k+"')){if(q.b)remove(q);q.t=3;}");assert(g.place(c,k,true));assert(run("routeKinds[3].includes('"+k+"')"));}
 run("S.x=0;S.z=0");g.render(.016);for(let i=0;i<8;i++)g.citizenModel({x:i*.2,z:0,style:i,color:0xaabbee,walking:true,rot:0,skin:0xc7a585});
 run("S.phase='BUILD';S.special=null;gangs=[];enemies=[];S.crimeTimer=999");g.startWave();assert.equal(g.S.phase,'BATTLE');run('S.crimeTimer=0');g.crimeTick(.1);assert.equal(g.gangs.length,0);
 run("S.phase='BUILD'");for(let i=0;i<8;i++)assert(g.citizenSpeed({style:i})<1);run("S.phase='BATTLE'");assert.equal(g.citizenSpeed({style:0}),1.55);run("S.phase='BUILD'");
-console.log('PASS slower pedestrians, bike hero, 10 landmarks, civilian models, mutually exclusive raids, five villain models, police defeat/recovery, building destruction, major theft, fireworks, street hero, day/night, train, festival, hospital, denser pedestrians, ambulance repair, stronger sword, four difficulty profiles, difficulty migration and persistence, reduced happiness loss, peaceful recovery, 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
+
+run("S.phase='BUILD';S.special=null;gangs=[];S.money=5000;S.x=0;S.z=0;S.fireTimer=9999");
+let big=g.grid[1*36+1],foot=g.lotCells(big,'STADIUM');run("for(let q of lotCells(grid[N+1],'STADIUM')){if(q.b)remove(q);q.t=3;}");foot[3].t=2;let cash=g.S.money;assert(!g.place(big,'STADIUM'));assert.equal(g.S.money,cash);assert(foot.every(c=>!c.b));
+foot[3].t=3;assert(g.place(big,'STADIUM'));assert.equal(g.S.money,cash-g.defs.STADIUM[1]);assert(foot.every(c=>c.b===big.b));assert.equal(foot.filter(g.facilityRoot).length,1);
+let maxHp=big.b.hp;g.ignite(foot[3]);assert(foot.every(c=>c.b.burn));g.fireTick(.1);assert(Math.abs(big.b.hp-(maxHp-g.difficulty().burn*.1))<.001);
+assert(g.saveGame());let preserved=g.getSave();g.restore(preserved);foot=g.lotCells(big,'STADIUM');assert(foot.every(c=>c.b===big.b));assert(g.facilityRoot(big));g.damageBuilding(foot[2],1e6);assert(foot.every(c=>!c.b&&c.t===0));
+let edge=g.grid[35*36+35];edge.t=3;assert(!g.place(edge,'STADIUM'));
+console.log('PASS 2x2 facilities and shared HP/save/destruction, slower pedestrians, bike hero, 10 landmarks, civilian models, mutually exclusive raids, five villain models, police defeat/recovery, building destruction, major theft, fireworks, street hero, day/night, train, festival, hospital, denser pedestrians, ambulance repair, stronger sword, four difficulty profiles, difficulty migration and persistence, reduced happiness loss, peaceful recovery, 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
