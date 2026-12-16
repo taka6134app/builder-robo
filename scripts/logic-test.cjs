@@ -133,6 +133,19 @@ for(let i=0;i<440;i++)g.fireworksTick(.05);assert.equal(g.fireworks.length,0);
 // Helicopter is independent of all four construction machines; street hero can engage a villain.
 run("gangs=[];S.phase='BUILD';S.special=null;S.combined=false;festivalLeft=0;let cc=grid[18*N+18];cc.b=null;cc.t=2;let cc2=grid[18*N+19];cc2.b=null;cc2.t=2;heli.x=cc.wx;heli.z=cc.wz;gangs.push({type:'VILLAIN',variant:1,scale:.66,x:cc2.wx,z:cc2.wz,y:0,hp:210,max:210,sp:1.65,rot:0,cd:0,freeze:0,stolen:0,flee:false})");
 let teamBefore=JSON.stringify(g.team.map(u=>[u.x,u.z]));assert(g.selectHeli());assert.equal(g.S.special,'heli');g.render(.016);assert(g.toggleHero());assert.equal(g.S.special,'hero');g.render(.016);
+// Close-range Guardian punch winds up once, connects at full extension, then recoils visually.
+const foe=g.gangs[0];
+g.S.x=foe.x-.8;g.S.z=foe.z;
+assert(g.heroAttack(false));
+function punchFrame(){g.S.time+=.05;g.heroTick(.05,0,0);}
+punchFrame();punchFrame();
+assert.equal(foe.hp,210);assert(g.streetAnimation(g.S,true)[1]<.15);
+punchFrame();assert.equal(foe.hp,165);assert.equal(g.streetAnimation(g.S,true)[1],.26);
+punchFrame();assert.equal(foe.hp,165);assert.equal(g.streetAnimation(g.S,true)[1],.26);
+assert(run('streetTransform(gangs[0],false,1,1)[12]')>foe.x+.15);
+g.render(.016);g.S.time+=.31;
+assert.equal(g.streetAnimation(g.S,true)[0],'idle');
+assert(Math.abs(run('streetTransform(gangs[0],false,1,1)[12]')-foe.x)<1e-5);
 for(let j=0;j<3&&g.gangs.length;j++){run('S.fire=0;S.subCd=0');assert(g.heroAttack(true));for(let i=0;i<40;i++)g.heroTick(.05,0,0);}
 assert.equal(g.gangs.length,0);assert.equal(JSON.stringify(g.team.map(u=>[u.x,u.z])),teamBefore);assert(g.toggleHero());assert.equal(g.S.special,'heli');assert(g.selectHeli());assert.equal(g.S.special,null);
 
@@ -149,7 +162,7 @@ assert(g.saveGame());assert(g.getSave().units.some(u=>u.type==='POLICE'&&u.disab
 run("gangs=[];S.crimeTimer=999");for(let i=0;i<600;i++)g.crimeTick(.05);assert.equal(patrol.disabled,0);assert.equal(patrol.hp,100);
 run("gangs=[];for(let i=0;i<5;i++)gangs.push({type:'VILLAIN',variant:i,x:S.x+i*.7,z:S.z+1,y:0,hp:250,max:250,sp:1,rot:0,cd:0});");g.render(.016);
 
-run("S.phase='BUILD';S.special=null;S.combined=false;gangs=[];enemies=[];S.crimeTimer=999;let cc=grid[18*N+18];cc.b=null;cc.t=2;let cc2=grid[18*N+19];cc2.b=null;cc2.t=2;bike.x=cc.wx;bike.z=cc.wz;gangs.push({type:'VILLAIN',variant:1,x:cc2.wx,z:cc2.wz,y:0,hp:230,max:230,sp:1.55,rot:0,cd:0,stolen:0,flee:false})");
+run("{S.phase='BUILD';S.special=null;S.combined=false;gangs=[];enemies=[];S.crimeTimer=999;let cc=grid[18*N+18];cc.b=null;cc.t=2;let cc2=grid[18*N+19];cc2.b=null;cc2.t=2;bike.x=cc.wx;bike.z=cc.wz;gangs.push({type:'VILLAIN',variant:1,x:cc2.wx,z:cc2.wz,y:0,hp:230,max:230,sp:1.55,rot:0,cd:0,stolen:0,flee:false})}");
 assert.equal(g.startWave(true),false);assert.equal(g.startWave(false),false);assert.equal(g.S.phase,'BUILD');assert.equal(g.enemies.length,0);
 assert(g.selectBike());assert.equal(g.S.special,'bike');g.render(.016);assert(g.toggleHero());assert.equal(g.S.special,'hero');assert.equal(g.S.heroOrigin,'bike');g.render(.016);
 for(let j=0;j<3&&g.gangs.length;j++){run('S.fire=0;S.subCd=0');assert(g.heroAttack(true));for(let i=0;i<40;i++)g.heroTick(.05,0,0);}
