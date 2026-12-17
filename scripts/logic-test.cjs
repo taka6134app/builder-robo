@@ -93,7 +93,16 @@ for(const [w,h] of [[768,1024],[1024,768]]){cv.clientWidth=w;cv.clientHeight=h;g
 run("endPaint();$('freePlace').onclick();resetCamera()");g.render(.016);
 let dir=g.alertVector(g.S.x+10,g.S.z);assert(dir.x>.95);let dist=run('Math.hypot(...sub(eye,look))');g.mode(2);g.render(.016);
 assert(Math.abs(run('Math.hypot(...sub(eye,look))')-dist)<.001);
-for(const type of ['KAIJU','EVIL','UFO','BEETLE','SCORPION','DRAGON','TANK','WALKER']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert(g.enemies.every(e=>Math.max(Math.abs(e.x),Math.abs(e.z))>=35.29));assert.equal(new Set(g.enemies.map(e=>e.variant)).size,3);assert.equal(g.enemies.filter(e=>e.boss).length,1);g.updateAlerts();assert.equal(elements.get('enemyAlert').hidden,false);assert(g.enemies.every(e=>Number.isFinite(e.hp)&&Number.isFinite(e.scale)));g.render(.016);run('endWave(true)')}
+for(const type of ['KAIJU','EVIL','UFO','BEETLE','SCORPION','DRAGON','TANK','WALKER']){run("$('enemyChoice').value='"+type+"';$('battleChoice').value='massive'");g.startWave();assert.equal(g.enemies.length,16);assert(g.enemies.every(e=>e.type===type));assert(g.enemies.every(e=>Math.max(Math.abs(e.x),Math.abs(e.z))>=35.29));assert.equal(new Set(g.enemies.map(e=>e.variant)).size,3);assert.equal(g.enemies.filter(e=>e.boss).length,1);g.updateAlerts();
+ assert.equal(elements.get('arrival').hidden,false);
+ assert(elements.get('arrivalFace').style.backgroundPosition);
+ assert(elements.get('arrivalArrow').style.transform.includes('rotate'));
+ run('S.time+=2.7');
+ g.updateAlerts();
+ assert.equal(elements.get('arrival').hidden,true);
+ assert.equal(elements.get('enemyAlert').hidden,false);
+ assert(elements.get('enemyFace').style.backgroundPosition);
+ assert(g.enemies.every(e=>Number.isFinite(e.hp)&&Number.isFinite(e.scale)));g.render(.016);run('endWave(true)')}
 run("$('enemyChoice').value='KAIJU';$('battleChoice').value='massive'");g.startWave();g.combine();assert(g.S.cut>0);for(let i=0;i<110;i++)g.update(.05);assert(g.S.combined);
 // Sword orders require real movement followed by a timed strike.
 let e=g.enemies[0];run("S.x=-21;S.z=-21;S.y=0;enemies.forEach((e,i)=>{e.x=i===0?-11:30;e.z=i===0?-21:30;e.sp=0;})");
@@ -127,12 +136,27 @@ run("S.happiness=60;S.ambulanceTimer=29.99");g.festivalTick(.1);assert(g.S.happi
 
 // Manual fireworks launch immediately, draw the burst, and do not award money or happiness.
 run("festivalLeft=0;fireworks.length=0;S.phase='BUILD';S.special=null;S.dayClock=40;S.happiness=70");
-assert(g.launchFestival(true));assert(g.isNight());g.fireworksTick(.05);assert(g.fireworks.length>0);
+assert(g.launchFestival(true));
+run('S.x+=2');g.render(.016);assert.equal(run('look[0]'),g.S.x);run('S.x-=2');
+assert(g.isNight());g.fireworksTick(.05);assert(g.fireworks.length>0);
 g.fireworksTick(1);assert(g.fireworks.some(f=>f.age>.8));g.render(.016);assert.equal(g.S.happiness,70);
 for(let i=0;i<440;i++)g.fireworksTick(.05);assert.equal(g.fireworks.length,0);
 // Helicopter is independent of all four construction machines; street hero can engage a villain.
 run("gangs=[];S.phase='BUILD';S.special=null;S.combined=false;festivalLeft=0;let cc=grid[18*N+18];cc.b=null;cc.t=2;let cc2=grid[18*N+19];cc2.b=null;cc2.t=2;heli.x=cc.wx;heli.z=cc.wz;gangs.push({type:'VILLAIN',variant:1,scale:.66,x:cc2.wx,z:cc2.wz,y:0,hp:210,max:210,sp:1.65,rot:0,cd:0,freeze:0,stolen:0,flee:false})");
 let teamBefore=JSON.stringify(g.team.map(u=>[u.x,u.z]));assert(g.selectHeli());assert.equal(g.S.special,'heli');g.render(.016);assert(g.toggleHero());assert.equal(g.S.special,'hero');g.render(.016);
+// Close-range Guardian punch winds up once, connects at full extension, then recoils visually.
+const foe=g.gangs[0];
+g.S.x=foe.x-.8;g.S.z=foe.z;
+assert(g.heroAttack(false));
+function punchFrame(){g.S.time+=.05;g.heroTick(.05,0,0);}
+punchFrame();punchFrame();
+assert.equal(foe.hp,210);assert(g.streetAnimation(g.S,true)[1]<.15);
+punchFrame();assert.equal(foe.hp,165);assert.equal(g.streetAnimation(g.S,true)[1],.26);
+punchFrame();assert.equal(foe.hp,165);assert.equal(g.streetAnimation(g.S,true)[1],.26);
+assert(run('streetTransform(gangs[0],false,1,1)[12]')>foe.x+.15);
+g.render(.016);g.S.time+=.31;
+assert.equal(g.streetAnimation(g.S,true)[0],'idle');
+assert(Math.abs(run('streetTransform(gangs[0],false,1,1)[12]')-foe.x)<1e-5);
 for(let j=0;j<3&&g.gangs.length;j++){run('S.fire=0;S.subCd=0');assert(g.heroAttack(true));for(let i=0;i<40;i++)g.heroTick(.05,0,0);}
 assert.equal(g.gangs.length,0);assert.equal(JSON.stringify(g.team.map(u=>[u.x,u.z])),teamBefore);assert(g.toggleHero());assert.equal(g.S.special,'heli');assert(g.selectHeli());assert.equal(g.S.special,null);
 
@@ -149,7 +173,7 @@ assert(g.saveGame());assert(g.getSave().units.some(u=>u.type==='POLICE'&&u.disab
 run("gangs=[];S.crimeTimer=999");for(let i=0;i<600;i++)g.crimeTick(.05);assert.equal(patrol.disabled,0);assert.equal(patrol.hp,100);
 run("gangs=[];for(let i=0;i<5;i++)gangs.push({type:'VILLAIN',variant:i,x:S.x+i*.7,z:S.z+1,y:0,hp:250,max:250,sp:1,rot:0,cd:0});");g.render(.016);
 
-run("S.phase='BUILD';S.special=null;S.combined=false;gangs=[];enemies=[];S.crimeTimer=999;let cc=grid[18*N+18];cc.b=null;cc.t=2;let cc2=grid[18*N+19];cc2.b=null;cc2.t=2;bike.x=cc.wx;bike.z=cc.wz;gangs.push({type:'VILLAIN',variant:1,x:cc2.wx,z:cc2.wz,y:0,hp:230,max:230,sp:1.55,rot:0,cd:0,stolen:0,flee:false})");
+run("{S.phase='BUILD';S.special=null;S.combined=false;gangs=[];enemies=[];S.crimeTimer=999;let cc=grid[18*N+18];cc.b=null;cc.t=2;let cc2=grid[18*N+19];cc2.b=null;cc2.t=2;bike.x=cc.wx;bike.z=cc.wz;gangs.push({type:'VILLAIN',variant:1,x:cc2.wx,z:cc2.wz,y:0,hp:230,max:230,sp:1.55,rot:0,cd:0,stolen:0,flee:false})}");
 assert.equal(g.startWave(true),false);assert.equal(g.startWave(false),false);assert.equal(g.S.phase,'BUILD');assert.equal(g.enemies.length,0);
 assert(g.selectBike());assert.equal(g.S.special,'bike');g.render(.016);assert(g.toggleHero());assert.equal(g.S.special,'hero');assert.equal(g.S.heroOrigin,'bike');g.render(.016);
 for(let j=0;j<3&&g.gangs.length;j++){run('S.fire=0;S.subCd=0');assert(g.heroAttack(true));for(let i=0;i<40;i++)g.heroTick(.05,0,0);}
@@ -188,8 +212,8 @@ const rest=g.streetBoneMatrices(asset,'punch',0,false);
 for(let i=0;i<rest.length;i++)assert(Math.abs(rest[i]-([0,5,10,15].includes(i%16)?1:0))<.0001);
 const punch=g.streetBoneMatrices(asset,'punch',.26,false),kick=g.streetBoneMatrices(asset,'kick',.33,false);
 assert(punch.some((x,i)=>Math.abs(x-rest[i])>.1));assert(kick.some((x,i)=>Math.abs(x-punch[i])>.1));assert(kick.every(Number.isFinite));
-run("window.mockDraws=0;gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,ELEMENT_ARRAY_BUFFER:6,STATIC_DRAW:7,FLOAT:8,UNSIGNED_BYTE:9,UNSIGNED_SHORT:10,TRIANGLES:11,createProgram:()=>({}),createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>true,attachShader(){},linkProgram(){},getProgramParameter:()=>true,getAttribLocation:(p,k)=>['aPosition','aNormal','aColor','aJoints','aWeights'].indexOf(k),getUniformLocation:(p,k)=>k,createBuffer:()=>({}),bindBuffer(){},bufferData(){},useProgram(){},uniformMatrix4fv(){},uniform3fv(){},uniform1f(){},vertexAttribPointer(){},enableVertexAttribArray(){},disableVertexAttribArray(){},drawElements(){window.mockDraws++;}}");
+run("window.gearDraws=0;window.mockDraws=0;gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,ELEMENT_ARRAY_BUFFER:6,STATIC_DRAW:7,FLOAT:8,UNSIGNED_BYTE:9,UNSIGNED_SHORT:10,TRIANGLES:11,createProgram:()=>({}),createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>true,attachShader(){},linkProgram(){},getProgramParameter:()=>true,getAttribLocation:(p,k)=>['aPosition','aNormal','aColor','aJoints','aWeights'].indexOf(k),getUniformLocation:(p,k)=>k,createBuffer:()=>({}),bindBuffer(){},bufferData(){},useProgram(){},uniformMatrix4fv(){},uniform3fv(){},uniform1f(){},vertexAttribPointer(){},enableVertexAttribArray(){},disableVertexAttribArray(){},drawArrays(){window.gearDraws++;},drawElements(){window.mockDraws++;}}");
 assert(run('setupStreetArt(decodeStreetAsset('+assetText+'))'));
 run("S.special='hero';S.heroOrigin='heli';humanModel(S,true);S.heroOrigin='bike';humanModel(S,true);for(let i=0;i<5;i++)humanModel({x:i,y:0,z:0,variant:i,rot:0},false)");
-assert.equal(run('window.mockDraws'),7);run("gl=null;streetArt.state='fallback';S.special=null");
+assert(run("window.gearDraws>20"));assert.equal(run('window.mockDraws'),7);run("gl=null;streetArt.state='fallback';S.special=null");
 console.log('PASS glTF seven meshes, skin weights, bind pose, motion clips and mocked WebGL draw paths, dedicated combat meshes and attack poses, 2x2 facilities and shared HP/save/destruction, slower pedestrians, bike hero, 10 landmarks, civilian models, mutually exclusive raids, five villain models, police defeat/recovery, building destruction, major theft, fireworks, street hero, day/night, train, festival, hospital, denser pedestrians, ambulance repair, stronger sword, four difficulty profiles, difficulty migration and persistence, reduced happiness loss, peaceful recovery, 36x36, mode switches, current-cell paving, sample/support, simultaneous pointers, aspect math, 8 raid families x16, independent crime, unified selection, 5 landmarks, rubble, physical work routes, delayed fire dispatch, city happiness and score, alerts, stuck pointer recovery, aerial firefighting, distinct structures, close-range sword, roof clearance, air-target sword, boss, combine, burst, save/restore, split, dense-city simulation. Logic simulation ms:',Math.round(elapsed));
